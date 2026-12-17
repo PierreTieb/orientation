@@ -1,6 +1,8 @@
-"""Fabrique qrcodes-plots.pdf : un QR code par plot, 4 par page A4.
-À relancer seulement si la liste SECOURS de js/plots.js change."""
+"""Fabrique qrcodes-plots.pdf : 60 QR codes numérotés, 4 par page A4.
+JEU FIGÉ : il est imprimé une fois pour toutes, son contenu ne doit plus jamais changer.
+Le script s'arrête si la liste SECOURS de js/plots.js a été modifiée."""
 import re
+import zlib
 from pathlib import Path
 
 from reportlab.graphics import renderPDF
@@ -13,7 +15,8 @@ from reportlab.pdfgen import canvas
 RACINE = Path(__file__).resolve().parent.parent
 js = (RACINE / "js/plots.js").read_text(encoding="utf-8")
 secours = re.findall(r'"([A-Z]{3})"', re.search(r"SECOURS = \[(.*?)\]", js, re.S).group(1))
-assert len(secours) == len(set(secours)) == 24
+assert len(secours) == len(set(secours)) == 60
+assert zlib.crc32(",".join(secours).encode()) == 227860778, "SECOURS a changé : les QR codes déjà imprimés seraient faux"
 
 L, H = A4
 l, h = L / 2, H / 2

@@ -1,6 +1,9 @@
-/* Textes du jeu à faire évoluer librement : défis des duels, énigmes d'attente, rôles.
+/* Textes du jeu à faire évoluer librement : rôles, énigmes d'attente, questions des duels, cachette du trésor.
    Ajouter ou retirer une ligne change le tirage : tous les téléphones doivent avoir la même version. */
 window.Contenu = {
+  // Message affiché après le tout dernier plot de la finale.
+  TRESOR: 'Cherchez-le dans les vestiaires du gymnase.',
+
   EQUIPES: [
     { nom: 'Rouge', c: '#D64545', t: '#fff' },
     { nom: 'Bleu', c: '#2F6FDE', t: '#fff' },
@@ -11,40 +14,62 @@ window.Contenu = {
   ],
 
   ROLES: [
-    ['Navigateur', 'tient la boussole et donne la direction'],
-    ['Radio', 'a le téléphone, lit les indices, reste à 1 m de la boussole'],
-    ['Arpenteur', 'compte les grands pas (1 pas = 1 m)'],
+    ['Info', 'a ce téléphone et lit les indices'],
+    ['Boussole', 'donne la direction'],
+    ['Distance', 'compte les pas, en marchant'],
     ['Cartographe', 'trace le trajet sur la feuille']
   ],
-  ECLAIREUR: ['Éclaireur', 'part devant, le Navigateur l’aligne sur le cap'],
+  ECLAIREUR: ['Éclaireur', 'part devant, Boussole le guide'],
 
-  // Défis de duel : version d'essai, à remplacer.
-  DEFIS: [
-    ['Le Nord les yeux fermés', 'Un joueur par équipe ferme les yeux et tourne trois fois sur place. Il pointe ensuite le Nord du doigt. Vérifiez à la boussole : le plus proche gagne.'],
-    ['Le flamant rose', 'Un joueur par équipe tient sur une jambe, les yeux fermés. Le dernier debout gagne.'],
-    ['Dix mètres pile', 'Un joueur par équipe part du plot et s’arrête quand il pense avoir fait 10 m, sans compter à voix haute. Vérifiez avec 10 grands pas : le plus proche gagne.'],
-    ['Pierre, feuille, ciseaux', 'Un joueur par équipe. La première équipe à 3 points gagne.'],
-    ['Vingt secondes', 'Un joueur par équipe ferme les yeux et lève la main quand il pense que 20 s sont passées. Une autre personne compte sur une montre : le plus proche gagne.'],
-    ['Cap éclair', 'Choisissez ensemble un repère au loin. Chaque Navigateur annonce son cap en secret à son équipe, puis mesurez ensemble à la boussole : le plus proche gagne.']
-  ],
+  // Énigmes d'attente, selon l'étape qui vient de finir : [question, bonne réponse, mauvaises réponses, explication]
+  ENIGMES: {
+    1: [
+      ['Je regarde le Nord. Je fais un demi-tour, puis un quart de tour à droite. Où est-ce que je regarde ?', 'Ouest', ['Est', 'Sud', 'Nord'], 'Après le demi-tour, je regarde le Sud. À sa droite, c’est l’Ouest.'],
+      ['Je fais 10 pas au Nord, 10 à l’Est, puis 10 au Sud. Comment revenir au départ ?', '10 pas à l’Ouest', ['10 pas au Nord', '20 pas à l’Ouest', '10 pas à l’Est'], 'Le Nord et le Sud s’annulent : il reste 10 pas à l’Est à défaire.'],
+      ['J’ai des villes sans maisons, des forêts sans arbres et des rivières sans eau. Qui suis-je ?', 'Une carte', ['Un désert', 'Un rêve', 'Une boussole'], 'Sur une carte, tout est dessiné.'],
+      ['Les quatre murs d’une maison sont tous face au Sud. Où est-elle ?', 'Au pôle Nord', ['Au pôle Sud', 'À l’équateur', 'C’est impossible'], 'Au pôle Nord, toutes les directions vont vers le Sud.']
+    ],
+    3: [
+      ['Tu marches au cap 40°. Quel cap pour revenir sur tes pas ?', '220°', ['140°', '320°', '50°'], 'Pour faire demi-tour, on ajoute 180°.'],
+      ['Quel cap correspond au Sud-Ouest ?', '225°', ['135°', '315°', '205°'], 'Il est entre le Sud (180°) et l’Ouest (270°).'],
+      ['Tu es au cap 350° et tu tournes de 30° vers la droite. Quel est ton cap ?', '20°', ['380°', '320°', '10°'], 'Après 360°, on recommence à 0°.'],
+      ['Sur une horloge, 12 h indique le Nord. Quel cap indique 4 h ?', '120°', ['40°', '90°', '150°'], 'Chaque heure vaut 30° : 4 × 30 = 120.'],
+      ['Un vent du Nord emporte un ballon. Vers où part-il ?', 'Vers le Sud', ['Vers le Nord', 'Vers l’Est', 'Vers l’Ouest'], 'Un vent du Nord vient du Nord.']
+    ],
+    4: [
+      ['Un pas mesure 50 cm. Combien de pas pour faire 10 m ?', '20', ['5', '10', '50'], 'Deux pas font 1 m, donc 20 pas font 10 m.'],
+      ['Tu parcours 20 m en 10 s. Quelle est ta vitesse ?', '2 m/s', ['0,5 m/s', '10 m/s', '200 m/s'], '20 ÷ 10 = 2 : tu fais 2 m chaque seconde.'],
+      ['Sur une carte, 1 cm représente 5 m. Que représentent 7 cm ?', '35 m', ['12 m', '30 m', '70 m'], '7 × 5 = 35.'],
+      ['Un escargot grimpe un mur de 5 m. Il monte de 3 m le jour et glisse de 2 m la nuit. Quel jour atteint-il le haut ?', 'Le 3e jour', ['Le 5e jour', 'Le 4e jour', 'Le 2e jour'], 'Il part de 2 m le 3e jour, et 2 + 3 = 5.'],
+      ['Dans une course, tu doubles le deuxième. Quelle est ta place ?', 'Deuxième', ['Premier', 'Troisième', 'Dernier'], 'Tu prends sa place.']
+    ]
+  },
 
-  // Énigmes d'attente : [question, bonne réponse, mauvaises réponses, explication]
-  ENIGMES: [
-    ['Le cap 90° correspond à quelle direction ?', 'Est', ['Ouest', 'Sud', 'Nord'], 'On compte depuis le Nord (0°) dans le sens des aiguilles d’une montre.'],
-    ['Vous marchez au cap 40°. Quel cap suivre pour revenir sur vos pas ?', '220°', ['140°', '320°', '50°'], 'Pour faire demi-tour, on ajoute 180°.'],
-    ['Vous marchez vers l’Est et tournez d’un quart de tour à droite. Où allez-vous ?', 'Vers le Sud', ['Vers le Nord', 'Vers l’Ouest', 'Vers le Nord-Est'], '90° + 90° = 180°, c’est le Sud.'],
-    ['Qu’est-ce qui oriente l’aiguille d’une boussole ?', 'Le champ magnétique de la Terre', ['La gravité', 'La rotation de la Terre', 'Le Soleil'], 'L’aiguille est un petit aimant, orienté par celui de la Terre.'],
-    ['Pourquoi éloigner le téléphone de la boussole ?', 'Ses aimants dévient l’aiguille', ['Il la chauffe', 'Son écran l’éblouit', 'Ses ondes la ralentissent'], 'Le haut-parleur, entre autres, contient un aimant.'],
-    ['En France, quand le Soleil est au plus haut, il est vers…', 'le Sud', ['le Nord', 'l’Est', 'l’Ouest'], 'C’est le midi solaire.'],
-    ['Quel cap correspond au Sud-Ouest ?', '225°', ['135°', '315°', '205°'], 'Entre le Sud (180°) et l’Ouest (270°).'],
-    ['Vous parcourez 36 m en 30 s. Quelle est votre vitesse ?', '1,2 m/s', ['0,8 m/s', '6 m/s', '1,8 m/s'], 'v = d ÷ t = 36 ÷ 30.'],
-    ['La nuit, l’étoile polaire indique…', 'le Nord', ['le Sud', 'l’Est', 'le lever du Soleil'], 'Elle est presque dans l’axe de rotation de la Terre.'],
-    ['Entre l’éclair et le tonnerre, 3 s s’écoulent. L’orage est à environ…', '1 km', ['100 m', '3 km', '10 km'], 'Le son parcourt 340 m par seconde : 340 × 3 = 1 020 m.'],
-    ['Le cap 350° est presque…', 'plein Nord', ['plein Sud', 'plein Ouest', 'plein Est'], 'Il ne manque que 10° pour faire un tour complet.'],
-    ['En France, au midi solaire, votre ombre pointe vers…', 'le Nord', ['le Sud', 'l’Est', 'l’Ouest'], 'Elle est à l’opposé du Soleil.'],
-    ['Sur une carte, 1 cm représente 5 m. Que représentent 7 cm ?', '35 m', ['12 m', '30 m', '70 m'], '7 × 5 = 35.'],
-    ['En mer, un nœud est une unité…', 'de vitesse', ['de distance', 'de durée', 'de profondeur'], '1 nœud = 1 mille marin (1 852 m) par heure.'],
-    ['Au cap 0°, vous tournez de 270° vers la droite. Où regardez-vous ?', 'Vers l’Ouest', ['Vers l’Est', 'Vers le Sud', 'Vers le Nord'], 'Trois quarts de tour à droite = un quart de tour à gauche.'],
-    ['Le Soleil se lève du côté…', 'est', ['ouest', 'nord', 'sud'], 'Et il se couche du côté ouest.']
+  // Séries de questions du duel : les deux équipes d'un duel ont la même série. [question, bonne réponse, mauvaises réponses]
+  DUELS: [
+    { nom: 'A', questions: [
+      ['Sur un bateau, que veut dire « bâbord » ?', 'La gauche, en regardant vers l’avant', ['La droite, en regardant vers l’avant', 'L’avant du bateau', 'L’arrière du bateau']],
+      ['Qui atteint l’Amérique en 1492 avec trois navires ?', 'Christophe Colomb', ['Magellan', 'Vasco de Gama', 'Jacques Cartier']],
+      ['Quel est le plus grand océan du monde ?', 'Le Pacifique', ['L’Atlantique', 'L’océan Indien', 'L’Arctique']],
+      ['Quel appareil mesure la profondeur grâce à des ultrasons ?', 'Le sonar', ['Le radar', 'Le sextant', 'Le baromètre']]
+    ] },
+    { nom: 'B', questions: [
+      ['Comment s’appelle l’avant d’un bateau ?', 'La proue', ['La poupe', 'La quille', 'La cale']],
+      ['Quel navigateur dirige au départ l’expédition du premier tour du monde, en 1519 ?', 'Magellan', ['Christophe Colomb', 'James Cook', 'Marco Polo']],
+      ['Quel canal relie l’Atlantique au Pacifique ?', 'Panama', ['Suez', 'Corinthe', 'Le canal du Midi']],
+      ['Dans quel pays la boussole a-t-elle été inventée ?', 'En Chine', ['En Italie', 'En Égypte', 'En Espagne']]
+    ] },
+    { nom: 'C', questions: [
+      ['Que mesure-t-on en nœuds ?', 'La vitesse', ['La profondeur', 'La longueur des cordes', 'La force des vagues']],
+      ['Quelle région Jacques Cartier explore-t-il en 1534 ?', 'Le Canada', ['Le Brésil', 'L’Inde', 'L’Australie']],
+      ['Quel canal relie la Méditerranée à la mer Rouge ?', 'Suez', ['Panama', 'Corinthe', 'Kiel']],
+      ['Quelle étoile indiquait le Nord aux marins ?', 'L’étoile polaire', ['Sirius', 'Bételgeuse', 'L’étoile du berger']]
+    ] },
+    { nom: 'D', questions: [
+      ['Comment s’appelle le drapeau à tête de mort des pirates ?', 'Le Jolly Roger', ['Le Black Pearl', 'Le Barbe Noire', 'Le Corsaire']],
+      ['Où Vasco de Gama arrive-t-il en 1498, après avoir contourné l’Afrique ?', 'En Inde', ['Au Brésil', 'Au Japon', 'En Australie']],
+      ['D’où part le Vendée Globe ?', 'Des Sables-d’Olonne', ['De Saint-Malo', 'De Brest', 'De Marseille']],
+      ['Comment écrit-on SOS en morse ?', '· · ·  — — —  · · ·', ['— — —  · · ·  — — —', '· —  · —  · —', '· · ·  · · ·  · · ·']]
+    ] }
   ]
 };

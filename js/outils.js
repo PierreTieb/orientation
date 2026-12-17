@@ -4,8 +4,9 @@
   const $ = (s, r) => (r || document).querySelector(s);
   const $$ = (s, r) => [...(r || document).querySelectorAll(s)];
 
-  // Espaces insécables de la ponctuation française.
-  const typo = h => h.replace(/ ([!?:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
+  // Espaces insécables de la ponctuation française et des unités (dans les textes seulement, pas dans les dessins).
+  const typo = h => h.replace(/ ([!?:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0')
+    .replace(/(\d) (?=(?:m|cm|s|pas)\b)(?![^<>]*>)/g, '$1\u00a0');
 
   // Affiche un écran ; actions = { nom: fonction } pour les boutons data-a="nom".
   function ecran(mode, html, actions) {
@@ -16,7 +17,25 @@
   }
   function brancher(racine, actions) {
     $$('[data-a]', racine).forEach(b => b.addEventListener('click', () => actions[b.dataset.a](b.dataset.v, b)));
+    $$('div[data-a]', racine).forEach(b => b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); b.click(); } }));
     $$('form[data-f]', racine).forEach(f => f.addEventListener('submit', e => { e.preventDefault(); actions[f.dataset.f](f); }));
+  }
+
+  // Écran uni : un message, et toucher l'écran passe à la suite.
+  // p = { haut, classe, corps, pied (boutons hors de la zone à toucher), invite }
+  function page(mode, p, suite, actions) {
+    const t0 = Date.now();
+    ecran(mode, `<div class="uni ${p.classe || ''}">${p.haut || ''}
+      <div class="toucher" role="button" tabindex="0" data-a="suite"><div class="message">${p.corps}</div><p class="invite">${p.invite || 'Touchez l’écran pour continuer'}</p></div>${p.pied || ''}</div>`,
+      { ...actions, suite: () => { if (Date.now() - t0 > 500) suite(); } });   // ignore un double appui sur l'écran précédent
+  }
+  // Appui long (raccourci caché du prof).
+  function maintien(el, f) {
+    let m = null;
+    const fin = () => clearTimeout(m);
+    el.addEventListener('pointerdown', () => { fin(); m = setTimeout(f, 1500); });
+    for (const e of ['pointerup', 'pointerleave', 'pointercancel']) el.addEventListener(e, fin);
+    el.addEventListener('contextmenu', e => e.preventDefault());
   }
 
   // Fenêtre par-dessus l'écran ; renvoie la valeur du bouton choisi.
@@ -50,9 +69,13 @@
     try { if (!veille && navigator.wakeLock) { veille = await navigator.wakeLock.request('screen'); veille.addEventListener('release', () => veille = null); } } catch (e) { /* refusé */ }
   }
 
+  // Le navigateur lâche ce réglage quand on quitte la page : on le redemande au retour.
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && document.body.dataset.mode !== 'accueil') garderAllume(); });
+
   // ---------- Scanner ----------
-  // Ouvre la caméra ; renvoie l'indice du plot scanné, ou -1 si on ferme.
-  function scanner(titre) {
+  // Ouvre la caméra ; renvoie l'indice du plot scanné, ou -1 si on ferme. n = nombre de plots en jeu.
+  const HORS_JEU = 'Ce plot ne fait pas partie de cette course.';
+  function scanner(titre, n) {
     return new Promise(ok => {
       const d = document.createElement('div');
       d.className = 'scan';
@@ -66,7 +89,7 @@
       let flux = null, fini = false;
       const fin = i => { if (fini) return; fini = true; if (flux) flux.getTracks().forEach(t => t.stop()); d.remove(); if (i >= 0 && navigator.vibrate) navigator.vibrate(80); ok(i); };
       $('[data-x]', d).onclick = () => fin(-1);
-      $('form', d).onsubmit = e => { e.preventDefault(); const i = Plots.lireSecours($('#sec', d).value); i >= 0 ? fin(i) : msg.textContent = 'Ces 3 lettres n’existent pas. Vérifiez-les.'; };
+      $('form', d).onsubmit = e => { e.preventDefault(); const i = Plots.lireSecours($('#sec', d).value); if (i >= 0 && i < n) fin(i); else msg.textContent = i < 0 ? 'Ces 3 lettres n’existent pas. Vérifiez-les.' : HORS_JEU; };
 
       function lireImage() {
         if (fini) return;
@@ -77,8 +100,8 @@
           const r = jsQR(ctx.getImageData(0, 0, can.width, can.height).data, can.width, can.height, { inversionAttempts: 'dontInvert' });
           if (r && r.data) {
             const i = Plots.lireQR(r.data);
-            if (i >= 0) return fin(i);
-            msg.textContent = 'Ce QR code n’est pas celui d’un plot.';
+            if (i >= 0 && i < n) return fin(i);
+            msg.textContent = i < 0 ? 'Ce QR code n’est pas celui d’un plot.' : HORS_JEU;
           }
         }
         setTimeout(lireImage, 120);
@@ -99,5 +122,5 @@
   const pastille = e => { const q = Contenu.EQUIPES[e]; return `<span class="equipe" style="--c:${q.c};--t:${q.t}">${e + 1}</span>`; };
   const nomEquipe = e => `${pastille(e)} équipe ${e + 1}`;
 
-  window.O = { $, $$, ecran, brancher, fenetre, mmss, lireTemps, lire, ecrire, effacerTout, garderAllume, scanner, pastille, nomEquipe };
+  window.O = { $, $$, ecran, page, maintien, brancher, fenetre, mmss, lireTemps, lire, ecrire, effacerTout, garderAllume, scanner, pastille, nomEquipe };
 })();
