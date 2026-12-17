@@ -13,13 +13,21 @@ window.Contenu = {
     { nom: 'Orange', c: '#F08A2C', t: '#2b1a08' }
   ],
 
-  ROLES: [
-    ['Info', 'a ce téléphone et lit les indices'],
-    ['Boussole', 'donne la direction'],
-    ['Distance', 'compte les pas, en marchant'],
-    ['Cartographe', 'trace le trajet sur la feuille']
-  ],
-  ECLAIREUR: ['Éclaireur', 'part devant, Boussole le guide'],
+  // Rôles : [nom, ce qu'il fait]. Info est obligatoire, les autres se cochent dans les paramètres.
+  ROLES: {
+    info: ['Info', 'lit les indices sur ce téléphone'],
+    boussole: ['Boussole', 'donne la direction'],
+    distance: ['Distance', 'compte les pas, en marchant'],
+    cartographe: ['Cartographe', 'trace le trajet sur la feuille'],
+    eclaireur: ['Éclaireur', 'part devant, guidé par la boussole']
+  },
+  // Si un de ces rôles est décoché, un autre joueur s'en charge en plus.
+  EN_PLUS: { boussole: 'tient la boussole', distance: 'compte les pas' },
+  MODES: {
+    reperage: ['Repérage', '4 étapes de plus en plus difficiles, avec des pauses'],
+    montre: ['Contre la montre', 'Le plus de plots possible dans le temps imparti, sans pause'],
+    chasse: ['Chasse au trésor', '3 plots à la suite, puis la cachette du trésor']
+  },
 
   // Énigmes d'attente, selon l'étape qui vient de finir : [question, bonne réponse, mauvaises réponses, explication]
   ENIGMES: {

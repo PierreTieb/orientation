@@ -11,6 +11,7 @@
   // Affiche un écran ; actions = { nom: fonction } pour les boutons data-a="nom".
   function ecran(mode, html, actions) {
     document.body.dataset.mode = mode;
+    document.body.dataset.ton = '';                    // couleur du fond, choisie ensuite par l'écran
     app.innerHTML = typo(html);
     brancher(app, actions);
     window.scrollTo(0, 0);
@@ -74,20 +75,23 @@
 
   // ---------- Scanner ----------
   // Ouvre la caméra ; renvoie l'indice du plot scanné, ou -1 si on ferme. n = nombre de plots en jeu.
+  // Avec n = 'partie' : lit le QR code affiché par le prof et renvoie le code de partie, ou -1.
   const HORS_JEU = 'Ce plot ne fait pas partie de cette course.';
   function scanner(titre, n) {
+    const partie = n === 'partie';
     return new Promise(ok => {
       const d = document.createElement('div');
       d.className = 'scan';
       d.innerHTML = `<video playsinline muted></video><div class="viseur"></div>
         <div class="scan-haut"><strong>${titre}</strong><button class="btn doux" data-x>Fermer</button></div>
         <div class="scan-bas"><p data-m>Ouverture de la caméra…</p>
-          <form><label for="sec">La caméra ne marche pas ? Tapez les 3 lettres écrites sous le QR code.</label>
+          <form ${partie ? 'hidden' : ''}><label for="sec">La caméra ne marche pas ? Tapez les 3 lettres écrites sous le QR code.</label>
           <div class="rang"><input id="sec" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false" size="5"><button class="btn">Valider</button></div></form></div>`;
       document.body.append(d);
       const v = $('video', d), msg = $('[data-m]', d), can = document.createElement('canvas'), ctx = can.getContext('2d', { willReadFrequently: true });
       let flux = null, fini = false;
-      const fin = i => { if (fini) return; fini = true; if (flux) flux.getTracks().forEach(t => t.stop()); d.remove(); if (i >= 0 && navigator.vibrate) navigator.vibrate(80); ok(i); };
+      const fin = i => { if (fini) return; fini = true; if (flux) flux.getTracks().forEach(t => t.stop()); d.remove(); O.fermerScanner = () => {}; if (i !== -1 && navigator.vibrate) navigator.vibrate(80); ok(i); };
+      O.fermerScanner = () => fin(-1);
       $('[data-x]', d).onclick = () => fin(-1);
       $('form', d).onsubmit = e => { e.preventDefault(); const i = Plots.lireSecours($('#sec', d).value); if (i >= 0 && i < n) fin(i); else msg.textContent = i < 0 ? 'Ces 3 lettres n’existent pas. Vérifiez-les.' : HORS_JEU; };
 
@@ -99,9 +103,13 @@
           ctx.drawImage(v, 0, 0, can.width, can.height);
           const r = jsQR(ctx.getImageData(0, 0, can.width, can.height).data, can.width, can.height, { inversionAttempts: 'dontInvert' });
           if (r && r.data) {
-            const i = Plots.lireQR(r.data);
+            if (partie) {
+              const m = /^PARTIE-([A-Z]+)$/.exec(r.data);
+              if (m && Parcours.decoder(m[1])) return fin(m[1]);
+            }
+            const i = partie ? -1 : Plots.lireQR(r.data);
             if (i >= 0 && i < n) return fin(i);
-            msg.textContent = i < 0 ? 'Ce QR code n’est pas celui d’un plot.' : HORS_JEU;
+            msg.textContent = partie ? 'Ce n’est pas le QR code de la partie.' : i < 0 ? 'Ce QR code n’est pas celui d’un plot.' : HORS_JEU;
           }
         }
         setTimeout(lireImage, 120);
@@ -112,15 +120,15 @@
           flux = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
           if (fini) return flux.getTracks().forEach(t => t.stop());
           v.srcObject = flux; await v.play();
-          msg.textContent = 'Visez le QR code du plot.';
+          msg.textContent = partie ? 'Visez le QR code du professeur.' : 'Visez le QR code du plot.';
           lireImage();
-        } catch (e) { msg.textContent = 'Caméra indisponible : autorisez-la ou tapez les 3 lettres.'; }
+        } catch (e) { msg.textContent = partie ? 'Caméra indisponible : tapez les 12 lettres.' : 'Caméra indisponible : autorisez-la ou tapez les 3 lettres.'; }
       })();
     });
   }
 
   const pastille = e => { const q = Contenu.EQUIPES[e]; return `<span class="equipe" style="--c:${q.c};--t:${q.t}">${e + 1}</span>`; };
-  const nomEquipe = e => `${pastille(e)} équipe ${e + 1}`;
+  const nomEquipe = e => `équipe ${pastille(e)}`;
 
-  window.O = { $, $$, ecran, page, maintien, brancher, fenetre, mmss, lireTemps, lire, ecrire, effacerTout, garderAllume, scanner, pastille, nomEquipe };
+  window.O = { $, $$, ecran, page, maintien, brancher, fenetre, mmss, lireTemps, lire, ecrire, effacerTout, garderAllume, scanner, fermerScanner: () => {}, pastille, nomEquipe };
 })();

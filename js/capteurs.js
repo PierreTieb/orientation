@@ -14,7 +14,7 @@
   function ouvrir(titre, corps, arret) {
     const d = document.createElement('div');
     d.className = 'outil';
-    d.innerHTML = `<header class="barre"><button class="lien" data-x>Fermer</button><h1>${titre}</h1></header>${corps}`;
+    d.innerHTML = `${Decor.mer()}<header class="barre"><button class="lien" data-x>Fermer</button><h1>${titre}</h1></header>${corps}`;
     document.body.append(d);
     $('[data-x]', d).onclick = () => { arret(); d.remove(); };
     O.garderAllume();
@@ -26,10 +26,11 @@
   const A_PLAT = 'Tenez le téléphone à plat, loin du métal.';
   function rose() {
     let s = '';
-    for (let a = 0; a < 360; a += 10) s += `<line x1="0" y1="-46" x2="0" y2="${a % 30 ? -42 : -39}" transform="rotate(${a})"/>`;
-    for (let a = 30; a < 360; a += 30) if (a % 90) s += `<text y="-32" transform="rotate(${a})" class="deg">${a}</text>`;
+    for (let a = 0; a < 360; a += 45) s += `<path class="branche" d="M0-${a % 90 ? 20 : 27}L4-4H-4z" transform="rotate(${a})"/>`;
+    for (let a = 0; a < 360; a += 10) s += `<line x1="0" y1="-45" x2="0" y2="${a % 30 ? -42 : -39}" transform="rotate(${a})"/>`;
+    for (let a = 30; a < 360; a += 30) if (a % 90) s += `<text y="-33" transform="rotate(${a})" class="deg">${a}</text>`;
     ['N', 'E', 'S', 'O'].forEach((n, k) => { s += `<text y="-29" transform="rotate(${k * 90})" class="card${k ? '' : ' nord'}">${n}</text>`; });
-    return `<svg class="rose-tel" viewBox="-52 -58 104 110" aria-hidden="true"><path class="repere" d="M0-47l-5-10h10z"/><g data-rose><circle r="46"/>${s}<path class="aig" d="M0-22L5 0H-5z"/><path class="aig2" d="M0 22L5 0H-5z"/></g></svg>`;
+    return `<svg class="rose-tel" viewBox="-54 -60 108 114" aria-hidden="true"><circle class="laiton2" r="52"/><circle class="laiton" r="50.500"/><g data-rose><circle class="cadran" r="46"/>${s}<path class="aig" d="M0-25L4.500 0H-4.500z"/><path class="aig2" d="M0 25L4.500 0H-4.500z"/><circle class="laiton" r="2.500"/></g><path class="repere" d="M0-45l-5.500-12h11z"/></svg>`;
   }
   // Cap du haut de l'écran, ou null si cet évènement n'indique pas le Nord.
   function capDe(e) {
@@ -42,7 +43,7 @@
     const permis = autoriser('DeviceOrientationEvent');
     const evts = ['deviceorientationabsolute', 'deviceorientation'];
     let vx = 0, vy = 0, recu = false, alerte = 0;
-    const d = ouvrir('Boussole', `${rose()}<p class="cap centre" data-cap>…</p><p class="centre" data-nom></p><p class="centre" data-m>${A_PLAT}</p>`,
+    const d = ouvrir('Boussole', `${rose()}<div class="centre"><p class="cap-tel" data-cap>…</p><p class="nom-tel" data-nom></p></div><p class="consigne" data-m>${A_PLAT}</p>`,
       () => { evts.forEach(n => removeEventListener(n, bouge)); clearTimeout(alerte); });
     const msg = t => { const m = $('[data-m]', d); if (m.textContent !== t) m.textContent = t; };
     function bouge(e) {
@@ -94,15 +95,18 @@
   async function compteur() {
     const permis = autoriser('DeviceMotionEvent'), p = Podometre(), NORMAL = 'Téléphone devant vous, marchez normalement.';
     let recu = false, alerte = 0;
-    const d = ouvrir('Distance', `<div class="centre"><p class="pas-tel" data-n>0</p><p>pas</p></div><p class="centre consigne" data-m>${NORMAL}</p>
-      <button class="btn grand" data-zero>Remettre à zéro</button>`, () => { removeEventListener('devicemotion', bouge); clearTimeout(alerte); });
+    const d = ouvrir('Distance', `<div class="pas-zone"><p class="pas-tel" data-n>0</p><p>pas</p></div>${Decor.bateau}<p class="consigne" data-m>${NORMAL}</p>
+      <button class="btn grand" data-zero>Remettre à zéro</button>`, () => { removeEventListener('devicemotion', bouge); clearTimeout(alerte); mer.stop(); });
+    d.classList.add('pont');
+    const mer = Decor.navigation(d);                       // le bateau avance à chaque pas
     const msg = (t, vif) => { const m = $('[data-m]', d); if (m.textContent !== t) m.textContent = t; m.classList.toggle('vif', !!vif); };
     $('[data-zero]', d).onclick = () => { p.zero(); $('[data-n]', d).textContent = 0; };
     function bouge(e) {
       const a = e.accelerationIncludingGravity;
       if (!a || typeof a.x !== 'number') return;
       recu = true;
-      if (p.mesure(a.x, a.y, a.z, performance.now())) $('[data-n]', d).textContent = p.pas;
+      const avant = p.pas;
+      if (p.mesure(a.x, a.y, a.z, performance.now())) { $('[data-n]', d).textContent = p.pas; mer.pas(p.pas - avant); }
       msg(p.court ? 'Marchez ! En courant, le compte est faux.' : NORMAL, p.court);
     }
     if (!await permis) return msg('Capteur refusé : autorisez l’accès aux mouvements, ou comptez à voix haute.', true);

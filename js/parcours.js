@@ -1,4 +1,4 @@
-/* Fabrique une partie complète à partir du code à 8 lettres, qui contient tous les réglages du prof.
+/* Fabrique une partie complète à partir du code à 12 lettres, qui contient tous les réglages du prof.
    Le même code doit donner EXACTEMENT la même partie sur tous les téléphones (aucun serveur) :
    - hasard semé par le code, jamais Math.random ;
    - sinus, cosinus et angles arrondis aussitôt (leur dernière décimale varie d'un navigateur à l'autre) ;
@@ -7,50 +7,64 @@
 (function () {
   const { BORNES } = window.Plots;
   const NB = 6, NB_SYMB = 15;
-  const ETAPES = 4, DUEL = 2;                          // le seul duel a lieu à la fin de l'étape 2
+  const ETAPES = 4, DUEL = 2;                          // Repérage : 4 étapes, le seul duel à la fin de l'étape 2
+  const JAMBES = 60;                                   // Contre la montre : plus de plots que personne n'en trouvera
   // Niveau de chaque étape : 1 = plot voisin au N, E, S ou O ; 2 = NE, SE, SO, NO et des pas ; 3 = angle et des pas.
   const NIVEAUX = [1, 2, 3, 3];
   // Distance à parcourir, en part de la diagonale du terrain (limitée à 60 m).
-  const BANDES = [null, [.19, .60], [.38, .66], [.54, .88]], FINALE = [.30, .75];
+  const BANDES = [null, [.19, .60], [.38, .66], [.54, .88]], FINALE = [.30, .75], MONTRE = [.19, .66];
 
-  // ---------- Code de partie : 7 lettres d'information + 1 lettre de contrôle ----------
+  // ---------- Code de partie : 11 lettres d'information + 1 lettre de contrôle ----------
   const ABC = 'BCDFGHJKLMNPQRSTVWXZ';                  // sans voyelles : jamais de mot
-  const GRAINES = 13, NB_CAPS = 180;                   // 13 parties par terrain ; cap de la touche de 2° en 2°
-  const PAS_CM = [60, 65, 70, 75, 80];
-  const TOTAL = 20n ** 7n, MUL = 777767n, DEC = 123457n, INV = inverse(MUL, TOTAL);
-  const POIDS = [1, 3, 7, 9, 11, 13, 17];
+  const LETTRES = 12, GRAINES = 14, NB_CAPS = 180;     // 14 parties par réglage ; cap de la touche de 2° en 2°
+  const PAS_CM = [60, 65, 70, 75, 80], DUREES = [3, 20];
+  // Réglages oui/non, avec leur valeur de départ. L'ordre entre dans le code.
+  const OPTIONS = {
+    reperage: 1, montre: 0, chasse: 1,                 // modes de jeu, toujours joués dans cet ordre
+    boussole: 1, distance: 1, cartographe: 1, eclaireur: 1,   // rôles (Info est obligatoire)
+    enigmes: 1, duel: 1,                               // pauses du Repérage
+    points: 1, angles: 0,                              // indices du Contre la montre
+    telBoussole: 1, telPas: 1                          // aides sur le téléphone Info
+  };
+  const CLES = Object.keys(OPTIONS);
+  const TOTAL = 20n ** 11n, MUL = 77777677777n, DEC = 1234567891n, INV = inverse(MUL, TOTAL);
+  const POIDS = [1, 3, 7, 9, 11, 13, 17, 19, 1, 3, 7];
   const INTERDITS = /NTM|FDP|PTN|CNR|TGL|PDS/;
-  const tailles = [NB_CAPS, ...['L', 'l', 'n'].map(k => BORNES[k][1] - BORNES[k][0] + 1), PAS_CM.length, GRAINES];
+  const tailles = [NB_CAPS, ...['L', 'l', 'n'].map(k => BORNES[k][1] - BORNES[k][0] + 1), PAS_CM.length, DUREES[1] - DUREES[0] + 1, 2 ** CLES.length, GRAINES];
   function inverse(a, m) {
     let [r0, r1, s0, s1] = [m, a, 0n, 1n];
     while (r1) { const q = r0 / r1; [r0, r1] = [r1, r0 - q * r1]; [s0, s1] = [s1, s0 - q * s1]; }
     return (s0 % m + m) % m;
   }
-  const controle = d => d.slice(0, 7).reduce((s, k, i) => s + k * POIDS[i], 5) % 20;
+  const controle = d => d.slice(0, LETTRES - 1).reduce((s, k, i) => s + k * POIDS[i], 5) % 20;
 
-  // reglages : { L, l, n, cap, pas }
+  // r : { L, l, n, cap, pas, duree, et les clés d'OPTIONS }
   function coder(r, graine) {
-    const v = [Math.round(r.cap / 2) % NB_CAPS, r.L - BORNES.L[0], r.l - BORNES.l[0], r.n - BORNES.n[0], PAS_CM.indexOf(r.pas), graine];
-    const p = v.reduce((s, x, k) => s * tailles[k] + x, 0);
-    let c = Number((BigInt(p) * MUL + DEC) % TOTAL);
+    const v = [Math.round(r.cap / 2) % NB_CAPS, r.L - BORNES.L[0], r.l - BORNES.l[0], r.n - BORNES.n[0], PAS_CM.indexOf(r.pas),
+      r.duree - DUREES[0], CLES.reduce((s, k) => s * 2 + (r[k] ? 1 : 0), 0), graine];
+    let c = Number((BigInt(v.reduce((s, x, k) => s * tailles[k] + x, 0)) * MUL + DEC) % TOTAL);
     const d = [];
-    for (let k = 0; k < 7; k++) { d.unshift(c % 20); c = Math.floor(c / 20); }
+    for (let k = 1; k < LETTRES; k++) { d.unshift(c % 20); c = Math.floor(c / 20); }
     d.push(controle(d));
     return d.map(k => ABC[k]).join('');
   }
   function decoder(code) {
     const t = (code || '').toUpperCase().replace(/[^A-Z]/g, '');
-    if (t.length !== 8) return null;
+    if (t.length !== LETTRES) return null;
     const d = [...t].map(c => ABC.indexOf(c));
-    if (d.includes(-1) || d[7] !== controle(d)) return null;
-    const c = d.slice(0, 7).reduce((s, k) => s * 20 + k, 0);
-    const p = Number((BigInt(c) - DEC + TOTAL) % TOTAL * INV % TOTAL);
-    let q = p;
+    if (d.includes(-1) || d[LETTRES - 1] !== controle(d)) return null;
+    const c = d.slice(0, -1).reduce((s, k) => s * 20 + k, 0);
+    let q = Number((BigInt(c) - DEC + TOTAL) % TOTAL * INV % TOTAL);
     const v = tailles.slice().reverse().map(n => { const x = q % n; q = Math.floor(q / n); return x; }).reverse();
     if (q) return null;
-    return { code: t, p, cap: v[0] * 2, L: v[1] + BORNES.L[0], l: v[2] + BORNES.l[0], n: v[3] + BORNES.n[0], pas: PAS_CM[v[4]], graine: v[5] };
+    const r = { code: t, cap: v[0] * 2, L: v[1] + BORNES.L[0], l: v[2] + BORNES.l[0], n: v[3] + BORNES.n[0], pas: PAS_CM[v[4]], duree: v[5] + DUREES[0], graine: v[7] };
+    CLES.forEach((k, i) => { r[k] = v[6] >> (CLES.length - 1 - i) & 1; });
+    if (!modesDe(r).length) return null;
+    r.p = [...t].reduce((h, x) => Math.imul(h ^ x.charCodeAt(0), 16777619) >>> 0, 2166136261);   // germe du hasard
+    return r;
   }
-  const lisible = code => code.slice(0, 4) + ' ' + code.slice(4);
+  const modesDe = r => ['reperage', 'montre', 'chasse'].filter(m => r[m]);
+  const lisible = code => code.match(/.{4}/g).join(' ');
   // Nouveau code pour ces réglages, différent de « sauf » ; null si aucun parcours n'est possible.
   function nouveauCode(r, sauf) {
     const L = Array.from({ length: GRAINES }, (_, g) => coder(r, g)).filter(c => !INTERDITS.test(c));
@@ -124,8 +138,8 @@
     }).filter(Boolean));
   }
   // Niveaux 2 et 3 : un cap et un nombre entier de pas.
-  function trajets(X, niveau, seuil) {
-    const caps = niveau === 2 ? DIAG : ANGLES, m = X.pas / 100;
+  function trajets(X, niveau, seuil, caps = niveau === 2 ? DIAG : ANGLES) {
+    const m = X.pas / 100;
     return X.plots.map(a => X.plots.map(b => {
       if (a === b) return null;
       const vrai = capReel(a, b, X.cap), d = distReelle(a, b);
@@ -142,7 +156,8 @@
   const TOUS = [0, 1, 2, 3, 4, 5];
   const etendue = l => Math.max(...l) - Math.min(...l);
 
-  function essai(h, X, T) {
+  // Repérage : 4 étapes, une destination par équipe (ou par duel).
+  function essai(h, X, T, duel) {
     let pos = h.melange(X.plots.map(p => p.i)).slice(0, NB);
     const departs = pos.slice(), vus = pos.map(p => [p]), etapes = [], tot = TOUS.map(() => 0);
     let cout = 0;
@@ -152,7 +167,7 @@
       let ok = null, duels = null;
       for (let k = 0; k < 12 && !ok; k++) {
         const pris = [], tr = Array(NB).fill(null);
-        if (s + 1 === DUEL) {
+        if (duel && s + 1 === DUEL) {
           const o = h.melange(TOUS);
           duels = [[o[0], o[1]], [o[2], o[3]], [o[4], o[5]]].map(x => x.sort((a, b) => a - b));
           for (const [a, b] of duels) {
@@ -178,8 +193,26 @@
     return { departs, etapes, pos, cout: cout + 2 * etendue(tot) };
   }
 
-  // Finale : deux plots propres à chaque équipe, puis le même dernier plot pour tous.
-  function finale(h, X, T, pos) {
+  // Contre la montre : une longue suite de plots par équipe. À chaque rang, les distances sont proches pour toutes les équipes.
+  // L : tables de trajets permises, utilisées à tour de rôle (points cardinaux, angles, ou les deux).
+  function contreLaMontre(h, X, L, pos) {
+    const suites = TOUS.map(() => []), cumul = TOUS.map(() => 0), ou = pos.slice(), vus = pos.map(p => [p]);
+    for (let k = 0; k < JAMBES; k++) {
+      const T = L[k % L.length], cible = X.diag * (.25 + .05 * h.ent(6)), moyen = cumul.reduce((a, b) => a + b, 0) / NB, pris = [];
+      for (const e of h.melange(TOUS)) {
+        const C = T[ou[e]].map(t => ({ t, note: rond(Math.abs(t.dist - cible - (moyen - cumul[e]) * .5) + (1 - t.q) * 12
+          + (pris.includes(t.vers) ? X.diag * .4 : 0) + (vus[e].includes(t.vers) ? X.diag : 0) + h() * X.diag * .08) }));
+        if (!C.length) return null;
+        const { t } = C.reduce((a, b) => b.note < a.note ? b : a);
+        suites[e].push(t); cumul[e] += t.dist; pris.push(t.vers); ou[e] = t.vers;
+        vus[e].push(t.vers); if (vus[e].length > 5) vus[e].shift();
+      }
+    }
+    return suites;
+  }
+
+  // Chasse au trésor : deux plots propres à chaque équipe, puis le même dernier plot pour tous.
+  function chasse(h, X, T, pos) {
     const tresor = h.ent(X.n);
     if (pos.includes(tresor)) return null;
     const pA = [], pB = [], res = [], tot = [];
@@ -227,47 +260,66 @@
     const d = decoder(code);
     if (!d) return null;
     if (d.code in cache) return cache[d.code];
-    const X = { ...Plots.terrain(d.L, d.l, d.n), cap: d.cap, pas: d.pas };
+    const X = { ...Plots.terrain(d.L, d.l, d.n), cap: d.cap, pas: d.pas }, modes = modesDe(d);
     if (X.ecart < 2) return cache[d.code] = null;
     X.diag = Math.min(60, Math.sqrt(((X.cols - 1) * X.dx) ** 2 + ((X.rangs - 1) * X.dy) ** 2));
-    const tous = { 2: trajets(X, 2, 0.01), 3: trajets(X, 3, 0.01) };
-    let best = null, fin = null, palier = 0;
-    for (; palier < PALIERS.length; palier++) {
-      const [marge, seuil] = PALIERS[palier], h = hasard(d.p * 7919 + palier);
-      const garder = (niveau, b) => tous[niveau].map(l => l.filter(t => t.q >= seuil && t.dist >= b[0] * X.diag && t.dist <= b[1] * X.diag));
-      const T = [voisins(X, marge), garder(2, BANDES[1]), garder(3, BANDES[2]), garder(3, BANDES[3])], F = garder(3, FINALE);
-      // On retient plusieurs bons tirages : la finale n'est pas possible depuis n'importe quels plots.
-      const bons = [];
-      for (let k = 0; k < 4000 && bons.length < 25; k++) { const e = essai(h, X, T); if (e) bons.push(e); }
-      bons.sort((a, b) => a.cout - b.cout);
-      for (best of bons.slice(0, 5)) {
-        for (let k = 0, n = 0; k < 250 && n < 12; k++) {
-          const f = finale(h, X, F, best.pos);
-          if (f) { n++; if (!fin || f.cout < fin.cout) fin = f; }
-        }
-        if (fin) break;
-      }
-      if (fin) break;
-    }
-    if (!fin) return cache[d.code] = null;
+    const tous = { 2: trajets(X, 2, 0.01), 3: trajets(X, 3, 0.01), 8: d.montre && d.points ? trajets(X, 2, 0.01, CARD.concat(DIAG)) : null };
+    const garder = (T, b, seuil) => T.map(l => l.filter(t => t.q >= seuil && t.dist >= b[0] * X.diag && t.dist <= b[1] * X.diag));
 
-    const h = hasard(d.p * 104729 + 5);
-    const large = { 1: voisins(X, 1), 2: tous[2].map(l => l.filter(t => t.q >= .2)), 3: tous[3].map(l => l.filter(t => t.q >= .2)) };
-    const symboles = h.melange(Array.from({ length: NB_SYMB }, (_, k) => k)).slice(0, ETAPES + 1);
+    let R = null, M = null, C = null, palier = 0;
+    for (; palier < PALIERS.length; palier++) {
+      const [marge, seuil] = PALIERS[palier], h = hasard(d.p * 3 + palier);
+      const auHasard = () => h.melange(X.plots.map(p => p.i)).slice(0, NB);
+      R = M = C = null;
+      // On retient plusieurs bons tirages : la suite n'est pas possible depuis n'importe quels plots.
+      let bons = [];
+      if (d.reperage) {
+        const T = [voisins(X, marge), garder(tous[2], BANDES[1], seuil), garder(tous[3], BANDES[2], seuil), garder(tous[3], BANDES[3], seuil)];
+        for (let k = 0; k < 4000 && bons.length < 25; k++) { const e = essai(h, X, T, d.duel); if (e) bons.push(e); }
+        bons = bons.sort((a, b) => a.cout - b.cout).slice(0, 5);
+        if (!bons.length) continue;
+        R = bons[0];
+      }
+      if (d.chasse) {
+        const F = garder(tous[3], FINALE, seuil), suite = d.reperage && !d.montre;   // sinon l'appli envoie les équipes à un plot de départ
+        for (let b = 0; b < (suite ? bons.length : 20) && !C; b++)
+          for (let k = 0, n = 0; k < 250 && n < 12; k++) {
+            const pos = suite ? bons[b].pos : auHasard(), f = chasse(h, X, F, pos);
+            if (f) { n++; if (!C || f.cout < C.cout) C = f; if (suite) R = bons[b]; }
+          }
+        if (!C) continue;
+      }
+      if (d.montre) {
+        const L = [d.points && tous[8], (d.angles || !d.points) && tous[3]].filter(Boolean).map(T => garder(T, MONTRE, seuil));
+        for (let k = 0; k < 20 && !M; k++) M = contreLaMontre(h, X, L, R ? R.pos : auHasard());
+        if (!M) continue;
+      }
+      break;
+    }
+    if (palier === PALIERS.length) return cache[d.code] = null;
+
+    const h = hasard(d.p + 5), jouables = T => T.map(l => l.filter(t => t.q >= .2));
+    const large = { 1: voisins(X, 1), 2: jouables(tous[2]), 3: jouables(tous[3]) }, large8 = { ...large, 2: tous[8] && jouables(tous[8]) };
+    const symboles = h.melange(Array.from({ length: NB_SYMB }, (_, k) => k));
     const series = h.melange(Contenu.DUELS.map((_, k) => k));
-    const etapes = best.etapes.map((e, s) => {
-      const duel = s + 1 === DUEL, L = duel ? null : h.melange(Contenu.ENIGMES[s + 1].map((_, k) => k));
+    const ordres = {};
+    for (const k in Contenu.ENIGMES) ordres[k] = h.melange(Contenu.ENIGMES[k].map((_, i) => i));
+    const etapes = R && R.etapes.map((e, s) => {
+      // Sans duel, l'étape 2 reprend les énigmes de l'étape 1, décalées : aucune équipe n'a deux fois la même.
+      const serie = s + 1 === DUEL ? 1 : s + 1, L = ordres[serie], dec = s + 1 === DUEL ? 2 : 0;
       return {
-        n: s + 1, symbole: symboles[s], trajets: e.trajets, duels: duel ? e.duels : null,
+        n: s + 1, symbole: symboles[s], trajets: e.trajets, duels: e.duels,
         indices: e.trajets.map(t => pieges(h, X, large, t, symboles[s])),
-        series: duel ? e.duels.map((_, k) => series[k % series.length]) : null,   // une série de questions par duel
-        enigmes: duel ? null : TOUS.map(k => L[k % L.length])
+        series: e.duels ? e.duels.map((_, k) => series[k % series.length]) : null,   // une série de questions par duel
+        enigmes: e.duels || !d.enigmes ? null : TOUS.map(k => Contenu.ENIGMES[serie][L[(k + dec) % L.length]])
       };
     });
+    const premiers = (T, symbole, G) => ({ symbole, trajets: T, departs: T.map(t => t[0].de), indices: T.map(t => pieges(h, X, G, t[0], symbole)) });
     return cache[d.code] = {
-      code: d.code, p: d.p, cap: d.cap, pas: d.pas, terrain: X, plots: X.plots, palier, departs: best.departs, etapes,
-      finale: { symbole: symboles[ETAPES], tresor: fin.tresor, trajets: fin.trajets,
-                indices: fin.trajets.map(t => pieges(h, X, large, t[0], symboles[ETAPES])) }
+      code: d.code, p: d.p, cap: d.cap, pas: d.pas, reglages: d, modes, terrain: X, plots: X.plots, palier,
+      reperage: R && { departs: R.departs, etapes },
+      montre: M && { ...premiers(M, symboles[ETAPES], large8), duree: d.duree },
+      chasse: C && { ...premiers(C.trajets, symboles[ETAPES + 1], large), tresor: C.tresor }
     };
   }
 
@@ -291,5 +343,5 @@
     return txt[0].toUpperCase() + txt.slice(1) + '.';
   }
 
-  window.Parcours = { NB, ETAPES, DUEL, PAS_CM, GRAINES, partie, decoder, coder, nouveauCode, lisible, hasard, texteCap, nbPas, consigne, VERS, NOMS, diagnostic, arrivee, distReelle, capReel };
+  window.Parcours = { NB, ETAPES, DUEL, LETTRES, PAS_CM, DUREES, OPTIONS, GRAINES, modesDe, partie, decoder, coder, nouveauCode, lisible, hasard, texteCap, nbPas, consigne, VERS, NOMS, diagnostic, arrivee, distReelle, capReel };
 })();
