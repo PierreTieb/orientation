@@ -441,7 +441,7 @@
           <div class="rang onglets">${P.modes.map(x => `<button class="btn ${x === m ? '' : 'doux'}" data-a="mode" data-v="${x}">${{ reperage: 'Repérage', montre: 'Montre', chasse: 'Chasse' }[x]}</button>`).join('')}</div>
           ${champs}
           <p class="petit">${m === 'chasse' && v.plot ? 'Le chrono de la chasse repart de zéro. ' : ''}Les temps perdus ne reviennent pas : corrigez avec les malus si besoin.</p>
-          <div class="rang"><button class="btn" data-a="ici">Placer ici</button><button class="btn doux" data-a="retour">Retour</button></div>`, {
+          <div class="rang"><button class="btn doux" data-a="retour">Retour</button><button class="btn" data-a="ici">Placer ici</button></div>`, {
           mode: x => { m = x; dessin(); },
           moins: k => { v[k] = Math.max(B[k][0], v[k] - 1); dessin(); },
           plus: k => { v[k] = Math.min(B[k][1], v[k] + 1); dessin(); },
@@ -468,7 +468,7 @@
       garder();
     }
     dessiner(`<h2>Professeur</h2><form data-f="ok"><label for="adm">Mot de passe</label><input id="adm" type="password" autocomplete="off" required><p class="erreur" role="alert"></p>
-      <div class="rang"><button class="btn">Entrer</button><button type="button" class="btn doux" data-a="non">Fermer</button></div></form>`, {
+      <div class="rang"><button type="button" class="btn doux" data-a="non">Fermer</button><button class="btn">Entrer</button></div></form>`, {
       ok: () => { if (Prof.motDePasse($('#adm', d).value)) reglage(); else $('.erreur', d).textContent = 'Mot de passe incorrect.'; }
     });
     $('#adm', d).focus();
