@@ -11,7 +11,7 @@
                    "TSN","CDH","GQC","HGM","ZGV","ZWX","CZX","FMG","BXK","LDK","JXF","VNT",
                    "VFC","DHQ","SDV","XQB","GFK","WRC","VTB","XJD","HPR","XBT","MNK","NJV",
                    "KDB","WSF","KRJ","XRW","HXP","PSR","XCQ","ZRG","MSV","KHT","NFB","HSL"];
-  const BORNES = { L: [20, 100], l: [10, 70], n: [10, 30] };   // limites des réglages (elles entrent dans le code de partie)
+  const BORNES = { L: [20, 100], l: [10, 70], n: [10, 40] };   // limites des réglages (elles entrent dans le code de partie)
   const MARGE = 1;                                             // distance entre les plots du bord et les lignes
 
   // Numéros des points sur la feuille du Cartographe : toujours plus grands que ceux des plots, et mélangés.

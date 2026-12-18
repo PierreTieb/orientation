@@ -1,6 +1,6 @@
-/* Petit QR code (version 1, correction M) pour afficher le code de partie : 20 caractères au plus, A-Z, 0-9 et « - ». */
+/* Petit QR code (version 1, correction L) pour afficher le code de partie : 25 caractères au plus, A-Z, 0-9 et « - ». */
 (function () {
-  const ALPHA = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:', N = 21, DONNEES = 16, CORRECTION = 10;
+  const ALPHA = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:', N = 21, DONNEES = 19, CORRECTION = 7;
   const mul = (x, y) => { let z = 0; for (let i = 7; i >= 0; i--) { z = (z << 1) ^ ((z >>> 7) * 0x11D); z ^= ((y >>> i) & 1) * x; } return z; };
 
   function octets(texte) {
@@ -28,7 +28,7 @@
         const r = Math.max(Math.abs(x - 3), Math.abs(y - 3)); m[l + y][c + x] = r !== 2 && r !== 4;
       }
     for (let i = 8; i < N - 8; i++) m[6][i] = m[i][6] = i % 2 === 0;
-    const f = 0x5412, bit = i => (f >> i & 1) === 1;                           // niveau M, masque 0
+    const f = 0x77C4, bit = i => (f >> i & 1) === 1;                           // niveau L, masque 0
     for (let i = 0; i < 6; i++) m[i][8] = bit(i);
     m[7][8] = bit(6); m[8][8] = bit(7); m[8][7] = bit(8);
     for (let i = 9; i < 15; i++) m[8][14 - i] = bit(i);

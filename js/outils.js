@@ -122,7 +122,7 @@
           v.srcObject = flux; await v.play();
           msg.textContent = partie ? 'Visez le QR code du professeur.' : 'Visez le QR code du plot.';
           lireImage();
-        } catch (e) { msg.textContent = partie ? 'Caméra indisponible : tapez les 12 lettres.' : 'Caméra indisponible : autorisez-la ou tapez les 3 lettres.'; }
+        } catch (e) { msg.textContent = partie ? `Caméra indisponible : tapez les ${Parcours.LETTRES} lettres.` : 'Caméra indisponible : autorisez-la ou tapez les 3 lettres.'; }
       })();
     });
   }

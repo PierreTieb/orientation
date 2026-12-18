@@ -10,7 +10,13 @@ window.Contenu = {
     { nom: 'Vert', c: '#23804A', t: '#fff' },
     { nom: 'Jaune', c: '#E5AC00', t: '#2b2410' },
     { nom: 'Violet', c: '#8A4FD3', t: '#fff' },
-    { nom: 'Orange', c: '#F08A2C', t: '#2b1a08' }
+    { nom: 'Orange', c: '#F08A2C', t: '#2b1a08' },
+    { nom: 'Rose', c: '#D6408F', t: '#fff' },
+    { nom: 'Turquoise', c: '#12939C', t: '#fff' },
+    { nom: 'Marron', c: '#8A5A2E', t: '#fff' },
+    { nom: 'Noir', c: '#2D3142', t: '#fff' },
+    { nom: 'Ciel', c: '#6CC4F0', t: '#10303f' },
+    { nom: 'Citron', c: '#B5CC2E', t: '#26300a' }
   ],
 
   // Rôles : [nom, ce qu'il fait]. Info est obligatoire, les autres se cochent dans les paramètres.
@@ -24,12 +30,12 @@ window.Contenu = {
   // Si un de ces rôles est décoché, un autre joueur s'en charge en plus.
   EN_PLUS: { boussole: 'tient la boussole', distance: 'compte les pas' },
   MODES: {
-    reperage: ['Repérage', '4 étapes de plus en plus difficiles, avec des pauses'],
+    reperage: ['Repérage', 'Des étapes de plus en plus difficiles, avec des pauses'],
     montre: ['Contre la montre', 'Le plus de plots possible dans le temps imparti, sans pause'],
-    chasse: ['Chasse au trésor', '3 plots à la suite, puis la cachette du trésor']
+    chasse: ['Chasse au trésor', 'Une course : des plots à la suite, le dernier mène au trésor']
   },
 
-  // Énigmes d'attente, selon l'étape qui vient de finir : [question, bonne réponse, mauvaises réponses, explication]
+  // Énigmes d'attente. Série 1 après les étapes 1 et 2, puis séries 3 et 4 à tour de rôle : [question, bonne réponse, mauvaises réponses, explication]
   ENIGMES: {
     1: [
       ['Je regarde le Nord. Je fais un demi-tour, puis un quart de tour à droite. Où est-ce que je regarde ?', 'Ouest', ['Est', 'Sud', 'Nord'], 'Après le demi-tour, je regarde le Sud. À sa droite, c’est l’Ouest.'],
@@ -53,7 +59,8 @@ window.Contenu = {
     ]
   },
 
-  // Séries de questions du duel : les deux équipes d'un duel ont la même série. [question, bonne réponse, mauvaises réponses]
+  // Séries de questions du duel : les deux équipes d'un duel ont la même série, jamais une série déjà eue.
+  // Avec 3 duels au plus, 8 séries suffisent. [question, bonne réponse, mauvaises réponses]
   DUELS: [
     { nom: 'A', questions: [
       ['Sur un bateau, que veut dire « bâbord » ?', 'La gauche, en regardant vers l’avant', ['La droite, en regardant vers l’avant', 'L’avant du bateau', 'L’arrière du bateau']],
@@ -78,6 +85,30 @@ window.Contenu = {
       ['Où Vasco de Gama arrive-t-il en 1498, après avoir contourné l’Afrique ?', 'En Inde', ['Au Brésil', 'Au Japon', 'En Australie']],
       ['D’où part le Vendée Globe ?', 'Des Sables-d’Olonne', ['De Saint-Malo', 'De Brest', 'De Marseille']],
       ['Comment écrit-on SOS en morse ?', '· · ·  — — —  · · ·', ['— — —  · · ·  — — —', '· —  · —  · —', '· · ·  · · ·  · · ·']]
+    ] },
+    { nom: 'E', questions: [
+      ['Comment s’appelle l’arrière d’un bateau ?', 'La poupe', ['La proue', 'Le mât', 'La quille']],
+      ['Quel instrument mesure la hauteur du Soleil ou des étoiles pour se repérer en mer ?', 'Le sextant', ['Le sonar', 'Le gouvernail', 'Le baromètre']],
+      ['Quelle mer borde Marseille ?', 'La Méditerranée', ['La Manche', 'La mer du Nord', 'La mer Baltique']],
+      ['Que veut dire « tribord » ?', 'La droite, en regardant vers l’avant', ['La gauche, en regardant vers l’avant', 'L’arrière du bateau', 'Le haut du mât']]
+    ] },
+    { nom: 'F', questions: [
+      ['Comment appelle-t-on la montée et la descente de la mer, deux fois par jour ?', 'La marée', ['La houle', 'Le courant', 'L’écume']],
+      ['Quel astre est la principale cause des marées ?', 'La Lune', ['Le Soleil', 'Mars', 'L’étoile polaire']],
+      ['Quelle ligne imaginaire sépare la Terre en hémisphère Nord et hémisphère Sud ?', 'L’équateur', ['Le méridien de Greenwich', 'Le tropique du Cancer', 'Le cercle polaire']],
+      ['Quel paquebot a coulé en 1912 après avoir heurté un iceberg ?', 'Le Titanic', ['Le Nautilus', 'Le Queen Mary', 'Le Black Pearl']]
+    ] },
+    { nom: 'G', questions: [
+      ['Qu’est-ce qui oriente l’aiguille d’une boussole ?', 'Le champ magnétique de la Terre', ['La Lune', 'Le vent', 'La lumière du Soleil']],
+      ['Comment s’appelle la partie sous la coque qui empêche un voilier de chavirer ?', 'La quille', ['Le mât', 'La voile', 'Le pont']],
+      ['Quel océan sépare l’Europe de l’Amérique ?', 'L’Atlantique', ['Le Pacifique', 'L’océan Indien', 'L’Arctique']],
+      ['Quel écrivain a imaginé le Nautilus du capitaine Nemo ?', 'Jules Verne', ['Victor Hugo', 'Alexandre Dumas', 'Hergé']]
+    ] },
+    { nom: 'H', questions: [
+      ['Que fait-on en jetant l’ancre ?', 'On immobilise le bateau', ['On accélère', 'On change de cap', 'On hisse la voile']],
+      ['Quel est le plus grand animal du monde ?', 'La baleine bleue', ['Le requin blanc', 'Le cachalot', 'L’orque']],
+      ['Quel détroit sépare la France de l’Angleterre ?', 'Le pas de Calais', ['Gibraltar', 'Le Bosphore', 'Le détroit de Magellan']],
+      ['À quoi sert un phare ?', 'À guider les bateaux la nuit', ['À éclairer la plage', 'À mesurer les vagues', 'À chauffer le port']]
     ] }
   ]
 };

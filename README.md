@@ -1,11 +1,13 @@
 # Course d'orientation
 
-Course par équipes avec une vraie boussole, 6 équipes. Trois modes à cocher, toujours joués dans cet ordre :
-- **Repérage** : 4 étapes de plus en plus difficiles, avec énigmes, duel et Cartographe ;
+Course par équipes avec une vraie boussole, de 2 à 12 équipes. Trois modes à cocher, toujours joués dans cet ordre :
+- **Repérage** : de 2 à 8 étapes de plus en plus difficiles, avec énigmes, jusqu'à 3 duels (aux étapes paires, un duel à trois si le nombre d'équipes est impair) et Cartographe ;
 - **Contre la montre** : le plus de plots possible en x minutes, sans pause ;
-- **Chasse au trésor** : 3 plots à la suite, puis la cachette. Après un autre mode, départ décalé selon les résultats ; seule, départ groupé.
+- **Chasse au trésor** : une course de 3 à 20 plots à la suite, le dernier commun à tous mène à la cachette. Après un autre mode, départ décalé selon les résultats ; seule, départ groupé.
 
-Aucun serveur : le code à 12 lettres contient tous les réglages du prof (terrain, modes, rôles, options) et le numéro du tirage. Chaque téléphone recalcule la même partie. Le code s'affiche aussi en QR code.
+Terrain habituel : 40 x 20 m, cap 260° de A vers B, 40 plots (`TERRAIN` dans `js/prof.js`). Il reste modifiable dans un onglet replié des réglages.
+
+Aucun serveur : le code à 15 lettres contient tous les réglages du prof (terrain, équipes, modes et leurs réglages, rôles, options) et le numéro du tirage. Chaque téléphone recalcule la même partie. Le code s'affiche aussi en QR code.
 
 - `index.html` : page unique. `Lancer l'aperçu.bat` : essai sur ce PC. Sur téléphone, la caméra, la boussole et le compteur de pas exigent une adresse en https.
 - `js/plots.js` : disposition des plots selon le terrain, lettres de secours des QR codes, numéros de la feuille du Cartographe
@@ -20,8 +22,8 @@ Aucun serveur : le code à 12 lettres contient tous les réglages du prof (terra
 - `qrcodes-plots.pdf` : jeu **figé** de 60 QR codes (fabriqué par `outils/qrcodes.py`), imprimé une fois pour toutes. Ne jamais changer le texte des QR codes ni la liste `SECOURS` ; une partie utilise les n° 1 à N, les autres sont refusés
 - `sw.js` : garde l'appli en mémoire pour jouer sans réseau
 
-Niveaux du Repérage : étape 1 = plot le plus proche au N, E, S ou O ; étape 2 = NE, SE, SO, NO et un nombre de pas ; étapes 3 et 4 = angle depuis le Nord et un nombre de pas. Contre la montre : les 8 directions et des pas (« Points cardinaux seulement »), des angles, ou les deux en alternance. Chasse : angles.
-Nouveau réglage oui/non : l'ajouter dans `OPTIONS` (`js/parcours.js`), il entre alors dans le code de partie.
+Niveaux du Repérage : étape 1 = plot le plus proche au N, E, S ou O ; étape 2 = NE, SE, SO, NO et un nombre de pas ; étapes 3 et suivantes = angle depuis le Nord et un nombre de pas. Contre la montre : les 8 directions et des pas (« Points cardinaux seulement »), des angles, ou les deux en alternance. Chasse : angles.
+Nouveau réglage oui/non : l'ajouter dans `OPTIONS` (`js/parcours.js`) ; nouveau réglage chiffré : dans `NOMBRES`. Il entre alors dans le code de partie.
 Page secrète du prof : sur le téléphone Info, appui long (1,5 s) sur le numéro d'équipe en haut à droite, puis mot de passe.
 
 À chaque nouvelle version : augmenter `VERSION` (`js/app.js`), les `?v=` (`index.html` et `sw.js`) et `CACHE` (`sw.js`).

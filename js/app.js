@@ -1,6 +1,6 @@
 /* Accueil et mise en cache pour le terrain (sans réseau). */
 (function () {
-  const VERSION = 5;   // à augmenter avec les ?v= de index.html et la liste de sw.js
+  const VERSION = 7;   // à augmenter avec les ?v= de index.html et la liste de sw.js
 
   function accueil() {
     O.ecran('accueil', `

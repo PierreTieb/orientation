@@ -1,4 +1,4 @@
-/* Mode prof : terrain, paramètres de la partie, pose des plots et impressions, lancement, suivi moment par moment. */
+/* Mode prof : réglages de la partie (terrain replié), pose des plots et impressions, lancement, suivi moment par moment. */
 (function () {
   const { $, $$, ecran, mmss, lire, ecrire } = O;
   const EMPREINTE = 2977239164;      // empreinte du mot de passe (majuscules ignorées)
@@ -47,7 +47,7 @@
     for (const f of fleches) {
       for (let k = 0; k + 1 < f.pts.length; k++) {
         const a = plots[f.pts[k]], b = plots[f.pts[k + 1]], d = Parcours.distReelle(a, b) / u, p = (b.x - a.x) / d, q = (b.y - a.y) / d;
-        const dec = (f.e - 2.5) * .45, ox = -q * dec, oy = p * dec;   // léger décalage : les flèches ne se cachent pas
+        const dec = (f.e % 6 - 2.5) * .45, ox = -q * dec, oy = p * dec;   // léger décalage : les flèches ne se cachent pas
         const x1 = a.x + p * 3.2 + ox, y1 = a.y + q * 3.2 + oy, x2 = b.x - p * 5.4 + ox, y2 = b.y - q * 5.4 + oy, x3 = b.x - p * 3 + ox, y3 = b.y - q * 3 + oy;
         s += `<g style="--c:${Contenu.EQUIPES[f.e].c}" class="fleche"><line x1="${x1}" y1="${Y(y1)}" x2="${x2}" y2="${Y(y2)}"/><path d="M${x3} ${Y(y3)}L${x2 - q * 1.5} ${Y(y2 + p * 1.5)}L${x2 + q * 1.5} ${Y(y2 - p * 1.5)}z"/></g>`;
       }
@@ -64,34 +64,68 @@
   }
 
   // ---------- Page 1 : réglages ----------
-  const DEFAUT = { L: 40, l: 20, n: 15, cap: null, pas: 70, duree: 10, ...Parcours.OPTIONS };
+  // Terrain habituel : 40 x 20 m, cap 260° de A vers B, 40 plots. Il se change dans un onglet replié, au cas où.
+  const TERRAIN = { L: 40, l: 20, n: 40, cap: 260, pas: 70 };
+  const NOMBRES = Parcours.NOMBRES, CLE = 'reglages6';
+  const DEFAUT = { ...TERRAIN, ...Object.fromEntries(Object.entries(NOMBRES).map(([k, b]) => [k, b[2]])), ...Parcours.OPTIONS };
   const CHAMPS = { L: ['Longueur (m)', Plots.BORNES.L], l: ['Largeur (m)', Plots.BORNES.l], n: ['Nombre de plots', Plots.BORNES.n] };
-  // En dessous, les simulations donnent trop de mauvais plots sur les longs trajets (18 plots au plus sur 40 x 20 m).
-  const ecartMin = () => .16 * Math.min(60, Math.hypot(R.L, R.l));
+  const ECART_MIN = 4;          // en dessous (m), trop de mauvais plots : 40 plots sur 40 x 20 m font 4,5 m
+  const bornes = k => k === 'duels' ? [0, Parcours.maxDuels(R.etapes)] : NOMBRES[k];
+  const habituel = () => Object.keys(TERRAIN).every(k => R[k] === TERRAIN[k]);
+  const liste = L => L.length > 1 ? L.slice(0, -1).join(', ') + ' et ' + L[L.length - 1] : String(L[0]);
+  const coche = (k, titre, texte = '', plus = '') => `<label class="inter ${plus}"><input type="checkbox" data-o="${k}" ${R[k] ? 'checked' : ''}><i aria-hidden="true"></i><span><strong>${titre}</strong>${texte ? `<small>${texte}</small>` : ''}</span></label>`;
+  const compteur = (k, titre, unite = '') => `<div class="compteur"><span>${titre}</span><div class="pm">
+    <button type="button" class="btn doux" data-a="moins" data-v="${k}" aria-label="${titre} : un de moins">−</button>
+    <output data-n="${k}" data-u="${unite}" aria-live="polite"></output>
+    <button type="button" class="btn doux" data-a="plus" data-v="${k}" aria-label="${titre} : un de plus">+</button></div></div>`;
+
   function reglages() {
     clearInterval(tic);
-    R = { ...DEFAUT, ...lire('reglages') };
-    const garde = lire('prof');
-    ecran('prof', `${barre('Réglages du terrain', 'Accueil')}
+    R = { ...DEFAUT, ...lire(CLE) };
+    const garde = lire('prof'), n = Parcours.LETTRES;
+    const mode = (k, details) => `<section class="bloc mode-jeu">${coche(k, ...Contenu.MODES[k], 'titre-mode')}${details ? `<div class="details" data-de="${k}">${details}</div>` : ''}</section>`;
+    ecran('prof', `${barre('Réglages', 'Accueil')}
       ${garde && Parcours.partie(garde.code) ? `<button class="btn doux" data-a="reprendre">Reprendre la partie ${Parcours.lisible(garde.code)}</button>` : ''}
       <form class="bloc" data-f="rejoindre"><label for="rc"><strong>Suivre une partie déjà lancée</strong> sur un autre téléphone</label>
-        <div class="rang"><input id="rc" class="code long" maxlength="14" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="code à 12 lettres" required><button class="btn">Suivre</button><button type="button" class="btn doux" data-a="qr">Scanner</button></div>
+        <div class="rang"><input id="rc" class="code long" maxlength="${n + 3}" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="code à ${n} lettres" required><button class="btn">Suivre</button><button type="button" class="btn doux" data-a="qr">Scanner</button></div>
         <p class="erreur" role="alert"></p></form>
-      <form class="bloc" id="terrain" data-f="suite"><h2>Nouvelle partie</h2>
+      <h2>Nouvelle partie</h2>
+      <section class="bloc">${compteur('equipes', 'Nombre d’équipes')}</section>
+      <h2>Modes de jeu</h2>
+      ${mode('reperage', compteur('etapes', 'Étapes') + compteur('duels', 'Duels') + '<p class="petit" id="info-duels"></p>' + coche('enigmes', 'Énigmes pendant les pauses', '5 s à gagner'))}
+      ${mode('montre', compteur('duree', 'Durée', 'min') + coche('points', 'Points cardinaux seulement', 'Nord, Nord-Est, Est… et un nombre de pas') + coche('angles', 'Angles', 'Un cap en degrés et un nombre de pas'))}
+      ${mode('chasse', compteur('plotsChasse', 'Nombre de plots') + '<p class="petit">Le dernier est le même pour toutes les équipes : il mène au trésor. Mauvais plot : 10 s sur place.</p>')}
+      <p class="petit" id="suite-modes"></p>
+      <details class="bloc" id="terrain"><summary>Terrain : <span id="resume"></span></summary>
         <div class="champs">${Object.entries(CHAMPS).map(([k, [t, b]]) => `<label>${t}<input data-k="${k}" inputmode="numeric" maxlength="3" autocomplete="off" value="${R[k]}" aria-describedby="b-${k}"><small id="b-${k}">de ${b[0]} à ${b[1]}</small></label>`).join('')}
           <label>Orientation (°)<input data-k="cap" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="cap" value="${R.cap === null ? '' : R.cap}"><small>de 0 à 359</small></label></div>
         <p class="petit"><strong>Orientation :</strong> placez-vous au coin A d’une longueur et visez le coin B, avec <strong>le terrain à votre gauche</strong>. Notez le cap lu sur une des boussoles des élèves.</p>
-        <p class="erreur" role="alert"></p><div id="plan"></div><p id="dispo"></p>
+        <p class="erreur" role="alert" id="err-terrain"></p><div id="plan"></div><p id="dispo"></p>
         <label class="ligne">Longueur d’un pas <select data-k="pas">${Parcours.PAS_CM.map(c => `<option value="${c}" ${c === R.pas ? 'selected' : ''}>${c} cm</option>`).join('')}</select></label>
-        <button class="btn grand">Suite : choisir les modes</button></form>
+        <button type="button" class="btn doux" data-a="habituel" id="habituel">Remettre le terrain habituel</button></details>
+      <details class="bloc"><summary>Rôles et aides du téléphone</summary>
+        <h3>Rôles</h3>
+        <label class="inter"><input type="checkbox" checked disabled><i aria-hidden="true"></i><span><strong>Info</strong><small>Toujours présent : il a le téléphone</small></span></label>
+        ${coche('boussole', 'Boussole') + coche('distance', 'Distance') + coche('cartographe', 'Cartographe', 'Repérage seulement') + coche('eclaireur', 'Éclaireur', 'Contre la montre et Chasse au trésor')}
+        <p class="petit">Sans Boussole ou sans Distance, un autre joueur s’en charge en plus.</p>
+        <h3>Aides sur le téléphone Info</h3>
+        ${coche('telBoussole', 'Boussole du téléphone') + coche('telPas', 'Compteur de pas')}</details>
+      <p class="erreur" role="alert" id="err-suite"></p>
+      <button class="btn grand" data-a="suite">Suite : poser les plots</button>
       <details class="bloc"><summary>Autres actions</summary>
         <button class="btn doux" data-a="effacer">Effacer les parties d’élèves gardées sur cet appareil</button></details>`, {
       retour: () => Accueil(),
       reprendre: () => lancer(garde.code, garde),
+      moins: k => changer(k, -1), plus: k => changer(k, 1),
+      habituel: () => {
+        for (const k in TERRAIN) $(`[data-k=${k}]`).value = TERRAIN[k];
+        majTerrain();
+      },
       suite: () => {
-        const err = lireReglages(true);
-        $('#terrain .erreur').textContent = err;
-        if (!err) parametres();
+        if (lireTerrain(true)) { $('#terrain').open = true; majTerrain(); $('#err-suite').textContent = 'Le terrain est à corriger.'; return; }
+        const err = majModes();
+        $('#err-suite').textContent = err;
+        if (!err) preparer();
       },
       qr: async () => {
         const c = await O.scanner('Scannez le code de l’autre professeur', 'partie');
@@ -100,34 +134,67 @@
       // Le code contient tout : ce téléphone recalcule la même partie et reprend les mêmes réglages.
       rejoindre: f => {
         const d = Parcours.decoder($('#rc').value);
-        if (!d || !Parcours.partie(d.code)) { $('.erreur', f).textContent = 'Ce code n’existe pas. Vérifiez les 12 lettres.'; return; }
+        if (!d || !Parcours.partie(d.code)) { $('.erreur', f).textContent = `Ce code n’existe pas. Vérifiez les ${n} lettres.`; return; }
         lancer(d.code, garde && garde.code === d.code ? garde : null);
-        ecrire('reglages', R);
+        ecrire(CLE, R);
       },
       effacer: async () => {
         if (await O.fenetre('Effacer les parties d’élèves ?', '<p>Les chronos gardés sur cet appareil seront perdus.</p>', ['Annuler', 'Effacer'])) { O.effacerTout(); ecrire('courante', null); }
       }
     });
-    const maj = () => {
-      const err = lireReglages(false);
-      $('#terrain .erreur').textContent = err;
-      if (err) { $('#plan').innerHTML = $('#dispo').innerHTML = ''; return; }
-      const X = Plots.terrain(R.L, R.l, R.n);
-      $('#plan').innerHTML = carte(X, { cap: R.cap });
-      let avis = '';
-      if (R.n < 12) avis = 'Avec moins de 12 plots, les parcours sont peu variés.';
-      else if (X.ecart < ecartMin()) {
-        let m = R.n;
-        while (m >= 12 && Plots.terrain(R.L, R.l, m).ecart < ecartMin()) m--;
-        avis = `Plots très serrés : les équipes risquent de se tromper. ${m >= 12 ? `Essayez ${m} plots.` : 'Agrandissez le terrain si possible.'}`;
-      }
-      $('#dispo').innerHTML = `Un plot tous les <strong>${nb(X.dx)} m</strong> en longueur et tous les <strong>${nb(X.dy)} m</strong> en largeur.${avis ? `<br><strong class="avis">${avis}</strong>` : ''}`;
-    };
-    $$('[data-k]').forEach(i => i.oninput = maj);
-    maj();
+    $$('#terrain [data-k]').forEach(i => i.oninput = majTerrain);
+    $$('[data-o]').forEach(i => i.onchange = () => { $('#err-suite').textContent = majModes(); });
+    majTerrain(); majModes();
   }
-  // Lit les champs dans R ; renvoie un message d'erreur ou ''. Le cap n'est exigé que pour continuer.
-  function lireReglages(tout) {
+
+  // Boutons − et + : nombre d'équipes, d'étapes, de duels, durée.
+  function changer(k, s) {
+    const [a, b] = bornes(k);
+    R[k] = Math.max(a, Math.min(b, R[k] + s));
+    R.duels = Math.min(R.duels, Parcours.maxDuels(R.etapes));
+    majModes();
+  }
+  // Affiche les nombres et les détails des modes cochés ; renvoie un message d'erreur ou ''.
+  function majModes() {
+    $$('[data-o]').forEach(i => { R[i.dataset.o] = i.checked ? 1 : 0; });
+    for (const k in NOMBRES) {
+      const o = $(`[data-n=${k}]`), [a, b] = bornes(k);
+      o.textContent = R[k] + (o.dataset.u ? ' ' + o.dataset.u : '');
+      $(`[data-a=moins][data-v=${k}]`).disabled = R[k] <= a;
+      $(`[data-a=plus][data-v=${k}]`).disabled = R[k] >= b;
+    }
+    $$('[data-de]').forEach(d => { d.hidden = !R[d.dataset.de]; });
+    const D = Parcours.etapesDuel(R.etapes, R.duels);
+    $('#info-duels').textContent = D.length ? `À la fin ${D.length > 1 ? 'des étapes' : 'de l’étape'} ${liste(D)} : 4 questions entre deux équipes.${R.equipes % 2 ? ' Nombre d’équipes impair : un duel se joue à trois (1 gagnant, 2 perdants).' : ''}`
+      : `Aucun duel.${R.etapes < 4 ? ' Plusieurs duels : 4 étapes ou plus (un duel toutes les deux étapes).' : ''}`;
+    const M = Parcours.modesDe(R);
+    $('#suite-modes').textContent = M.length > 1 ? `Ordre de jeu : ${M.map(m => Contenu.MODES[m][0]).join(', puis ')}.${R.chasse ? ' Les résultats fixent le départ décalé de la chasse.' : ''}` : M[0] === 'chasse' ? 'Chasse seule : toutes les équipes partent en même temps.' : '';
+    ecrire(CLE, R);
+    if (!M.length) return 'Choisissez au moins un mode de jeu.';
+    if (R.montre && !R.points && !R.angles) return 'Contre la montre : cochez « Points cardinaux seulement » ou « Angles ».';
+    return '';
+  }
+
+  // Terrain : résumé, plan et avertissements.
+  function majTerrain() {
+    const err = lireTerrain(false);
+    $('#err-terrain').textContent = err;
+    $('#resume').textContent = `${R.L} × ${R.l} m, ${R.n} plots, cap ${R.cap === null ? '?' : R.cap + '°'}${habituel() ? '' : ' (modifié)'}`;
+    $('#habituel').hidden = habituel();
+    if (err) { $('#plan').innerHTML = $('#dispo').innerHTML = ''; return; }
+    const X = Plots.terrain(R.L, R.l, R.n);
+    $('#plan').innerHTML = carte(X, { cap: R.cap });
+    let avis = '';
+    if (R.n < 12) avis = 'Avec moins de 12 plots, les parcours sont peu variés.';
+    else if (X.ecart < ECART_MIN) {
+      let m = R.n;
+      while (m >= 12 && Plots.terrain(R.L, R.l, m).ecart < ECART_MIN) m--;
+      avis = `Plots très serrés : les équipes risquent de se tromper. ${m >= 12 ? `Essayez ${m} plots.` : 'Agrandissez le terrain si possible.'}`;
+    }
+    $('#dispo').innerHTML = `Un plot tous les <strong>${nb(X.dx)} m</strong> en longueur et tous les <strong>${nb(X.dy)} m</strong> en largeur.${avis ? `<br><strong class="avis">${avis}</strong>` : ''}`;
+  }
+  // Lit les champs du terrain dans R ; renvoie un message d'erreur ou ''. Le cap n'est exigé que pour continuer.
+  function lireTerrain(tout) {
     const r = { pas: +$('[data-k=pas]').value };
     for (const k in CHAMPS) {
       const v = $(`[data-k=${k}]`).value.trim(), [t, b] = CHAMPS[k];
@@ -138,56 +205,15 @@
     const c = $('[data-k=cap]').value.trim();
     if (c && !(/^\d+$/.test(c) && +c < 360)) return 'Orientation : entrez un nombre de 0 à 359.';
     if (!c && tout) return 'Entrez l’orientation du terrain.';
-    R = { ...R, ...r, cap: c ? +c : null };
-    ecrire('reglages', R);
+    Object.assign(R, r, { cap: c ? +c : null });
+    ecrire(CLE, R);
     return '';
   }
 
-  // ---------- Page 2 : paramètres de la partie ----------
-  function parametres() {
-    const coche = (k, titre, texte = '', plus = '') => `<label class="inter ${plus}"><input type="checkbox" data-o="${k}" ${R[k] ? 'checked' : ''}><i aria-hidden="true"></i><span><strong>${titre}</strong>${texte ? `<small>${texte}</small>` : ''}</span></label>`;
-    const mode = (k, details) => `<section class="bloc mode-jeu">${coche(k, ...Contenu.MODES[k], 'titre-mode')}${details ? `<div class="details" data-de="${k}">${details}</div>` : ''}</section>`;
-    ecran('prof', `${barre('Paramètres', 'Terrain')}
-      <h2>Modes de jeu</h2>
-      ${mode('reperage', coche('enigmes', 'Énigmes entre les étapes', '5 s à gagner') + coche('duel', 'Duel à l’étape 2', 'Quiz de 4 questions entre deux équipes'))}
-      ${mode('montre', `<label class="ligne"><strong>Durée</strong><input data-k="duree" inputmode="numeric" maxlength="2" autocomplete="off" value="${R.duree}"> min <small class="petit">de ${Parcours.DUREES[0]} à ${Parcours.DUREES[1]}</small></label>`
-        + coche('points', 'Points cardinaux seulement', 'Nord, Nord-Est, Est… et un nombre de pas') + coche('angles', 'Angles', 'Un cap en degrés et un nombre de pas'))}
-      ${mode('chasse', '')}
-      <p class="petit" id="suite-modes"></p>
-      <h2>Rôles</h2>
-      <section class="bloc"><label class="inter"><input type="checkbox" checked disabled><i aria-hidden="true"></i><span><strong>Info</strong><small>Toujours présent : il a le téléphone</small></span></label>
-        ${coche('boussole', 'Boussole') + coche('distance', 'Distance') + coche('cartographe', 'Cartographe', 'Repérage seulement') + coche('eclaireur', 'Éclaireur', 'Contre la montre et Chasse au trésor')}
-        <p class="petit">Sans Boussole ou sans Distance, un autre joueur s’en charge en plus.</p></section>
-      <h2>Aides sur le téléphone Info</h2>
-      <section class="bloc">${coche('telBoussole', 'Boussole du téléphone') + coche('telPas', 'Compteur de pas')}</section>
-      <p class="erreur" role="alert"></p><button class="btn grand" data-a="suite">Suite : poser les plots</button>`, {
-      retour: reglages,
-      suite: () => { const err = lireParametres(); $('.erreur').textContent = err; if (!err) preparer(); }
-    });
-    const maj = () => {
-      $('.erreur').textContent = lireParametres();
-      $$('[data-de]').forEach(d => { d.hidden = !R[d.dataset.de]; });
-      const M = Parcours.modesDe(R);
-      $('#suite-modes').textContent = M.length > 1 ? `Ordre de jeu : ${M.map(m => Contenu.MODES[m][0]).join(', puis ')}.${R.chasse ? ' Les résultats fixent le départ décalé de la chasse.' : ''}` : M[0] === 'chasse' ? 'Chasse seule : toutes les équipes partent en même temps.' : '';
-    };
-    $$('[data-o],[data-k=duree]').forEach(i => i.oninput = maj);
-    maj();
-  }
-  function lireParametres() {
-    $$('[data-o]').forEach(i => { R[i.dataset.o] = i.checked ? 1 : 0; });
-    const d = $('[data-k=duree]').value.trim(), [a, b] = Parcours.DUREES, bon = /^\d+$/.test(d) && +d >= a && +d <= b;
-    if (bon) R.duree = +d;
-    ecrire('reglages', R);
-    if (!Parcours.modesDe(R).length) return 'Choisissez au moins un mode de jeu.';
-    if (R.montre && !bon) return `Contre la montre : entrez une durée de ${a} à ${b} min.`;
-    if (R.montre && !R.points && !R.angles) return 'Contre la montre : cochez « Points cardinaux seulement » ou « Angles ».';
-    return '';
-  }
-
-  // ---------- Page 3 : pose des plots, impressions, lancement ----------
+  // ---------- Page 2 : pose des plots, impressions, lancement ----------
   function preparer() {
     const X = Plots.terrain(R.L, R.l, R.n);
-    ecran('prof', `${barre('Préparer la course', 'Paramètres')}
+    ecran('prof', `${barre('Préparer la course', 'Réglages')}
       <section class="bloc"><h2>1. Poser les ${R.n} plots</h2>
         <p>Mesurez depuis le coin A. Dans les deux sens, les distances sont écrites au bord du plan.</p>
         ${carte(X, { cap: R.cap, cotes: true })}
@@ -198,7 +224,7 @@
         <p>Une par équipe, à 100 % (sans « ajuster à la page »). À refaire si vous changez le terrain.</p>
         <button class="btn doux" data-a="feuille">Imprimer la feuille</button></section>` : ''}
       <section class="bloc"><h2>${R.reperage && R.cartographe ? 3 : 2}. Lancer</h2><p>${Parcours.modesDe(R).map(m => Contenu.MODES[m][0]).join(', puis ')}</p><button class="btn grand" data-a="lancer">Calculer une partie</button><p class="erreur" id="err-lancer" role="alert"></p></section>`, {
-      retour: parametres, pdf, plan: () => imprimer('plan'), feuille: () => imprimer('feuille'),
+      retour: reglages, pdf, plan: () => imprimer('plan'), feuille: () => imprimer('feuille'),
       lancer: () => {
         $('#err-lancer').textContent = 'Calcul des parcours…';
         setTimeout(() => {
@@ -230,6 +256,8 @@
     const mm = e => 1000 / (e * R.pas);                          // millimètres sur la feuille pour 1 m, si 1 cm = e pas
     const ech = [2, 5, 10, 20, 50].find(e => mm(e) * Math.hypot(largeur, hauteur) <= 176) || 50, k = mm(ech);
     const mx = X.x0 + largeur / 2, my = X.y0 + hauteur / 2;
+    const cases = [];                                            // Départ puis une case par étape, 5 par ligne
+    ['Départ', ...Array.from({ length: R.etapes }, (_, k) => k + 1)].forEach((c, k) => { if (k % 5 === 0) cases.push([]); cases[cases.length - 1].push(c); });
     let s = '';
     for (let x = 5; x < 190; x += 10) s += `<line x1="${x}" y1="0" x2="${x}" y2="186" class="meridien"/>`;
     for (const p of X.plots) {
@@ -248,7 +276,7 @@
       <svg viewBox="-38 -38 76 76" style="width:76mm;height:76mm" class="rose"><circle r="30"/>${r}<path d="M0-14L3 0H-3z"/><path d="M0 14L3 0H-3z" class="vide"/></svg>
       <p><b>1 cm pour ${ech} pas.</b> Le Nord est en haut : les lignes grises vont vers le Nord.</p>
       <svg viewBox="0 0 62 8" style="width:62mm;height:8mm" class="echelle"><path d="M1 5h50M1 3v4M11 3v4M21 3v4M31 3v4M41 3v4M51 3v4"/><text x="0" y="2">0</text><text x="46" y="2">${5 * ech} pas</text></svg>
-      <table><tr><th>Départ</th><th>1</th><th>2</th><th>3</th><th>4</th></tr><tr><td></td><td></td><td></td><td></td><td></td></tr></table></div>
+      <table>${cases.map(l => `<tr>${l.map(c => `<th>${c}</th>`).join('')}</tr><tr>${l.map(() => '<td></td>').join('')}</tr>`).join('')}</table></div>
       <svg viewBox="0 0 190 186" style="width:190mm;height:186mm" class="points">${s}</svg></div>`;
   }
 
@@ -276,7 +304,7 @@
     clearInterval(tic);
     O.garderAllume();
     const v = V[vue], premier = P[P.modes[0]], C = P.chasse;
-    const eq = [0, 1, 2, 3, 4, 5], disques = {}, fleches = [];
+    const eq = Array.from({ length: P.equipes }, (_, k) => k), disques = {}, fleches = [];
     const montre = k => seule < 0 || seule === k;
     const poser = (i, k) => { if (montre(k)) (disques[i] = disques[i] || []).push(k); };
     const tracer = (k, T) => { if (montre(k)) fleches.push({ e: k, pts: [T[0].de, ...T.map(t => t.vers)] }); };
@@ -288,7 +316,7 @@
 
     if (v.t === 'depart') {
       eq.forEach(k => poser(premier.departs[k], k));
-      corps = `<p>Sur le téléphone Info, chaque équipe choisit son numéro, puis scanne ce QR code ou tape les 12 lettres. Envoyez chaque équipe à son plot de départ.</p>
+      corps = `<p>Sur le téléphone Info, chaque équipe scanne ce QR code ou tape les ${Parcours.LETTRES} lettres, puis choisit son numéro. Envoyez chaque équipe à son plot de départ.</p>
         <p class="petit">Autres professeurs : même code, dans le mode prof.</p>
         ${tableau(['Équipe', 'Départ'], k => ['plot ' + n(premier.departs[k])])}`;
     } else if (v.t === 'etape') {
@@ -296,8 +324,8 @@
       eq.forEach(k => { poser(e.trajets[k].vers, k); tracer(k, [e.trajets[k]]); });
       corps = tableau(['Équipe', 'Plots', 'Indice'], k => [suite([e.trajets[k]]), consigne(e.trajets[k])]);
       if (e.duels) corps += `<h2>Duels à l’arrivée</h2>
-        ${e.duels.map((d, k) => { const S = Contenu.DUELS[e.series[k]]; return `<details><summary>${O.pastille(d[0])} contre ${O.pastille(d[1])} au plot ${n(e.trajets[d[0]].vers)}, série ${S.nom}</summary><ol>${S.questions.map(q => `<li>${q[0]} <strong>${q[1]}</strong></li>`).join('')}</ol></details>`; }).join('')}
-        <p class="petit">Comparez les deux scores, puis les chronos en cas d’égalité. Touchez vous-même « On a gagné » ou « On a perdu » sur chaque téléphone.</p>`;
+        ${e.duels.map((d, k) => { const S = Contenu.DUELS[e.series[k]], q = d.map(x => O.pastille(x)); return `<details><summary>${d.length > 2 ? `${q[0]}, ${q[1]} et ${q[2]}` : q.join(' contre ')} au plot ${n(e.trajets[d[0]].vers)}, série ${S.nom}${d.length > 2 ? ' : 1 gagnant, 2 perdants' : ''}</summary><ol>${S.questions.map(q => `<li>${q[0]} <strong>${q[1]}</strong></li>`).join('')}</ol></details>`; }).join('')}
+        <p class="petit">Comparez les scores, puis les chronos en cas d’égalité. Touchez vous-même « On a gagné » ou « On a perdu » sur chaque téléphone.</p>`;
     } else if (v.t === 'montre') {
       const M = P.montre, vus = seule < 0 ? 1 : 6;
       eq.forEach(k => { poser(M.departs[k], k); tracer(k, M.trajets[k].slice(0, vus)); });
@@ -307,15 +335,16 @@
         ${tableau(['Équipe', 'Plots'], k => [suite(M.trajets[k].slice(0, 8)) + '…'])}`;
     } else if (v.t === 'bilan') {
       const enTemps = !!P.reperage, carto = enTemps && R.cartographe;
-      eq.forEach(k => { if (!P.montre) poser(P.reperage.etapes[3].trajets[k].vers, k); else if (C) poser(C.departs[k], k); });
+      eq.forEach(k => { if (!P.montre) poser(P.reperage.etapes[P.reperage.etapes.length - 1].trajets[k].vers, k); else if (C) poser(C.departs[k], k); });
       corps = `<p>${carto && !P.montre ? 'Les équipes remplissent le terminal, puis vous annoncent leur temps.' : `Les équipes vous annoncent leur ${enTemps ? 'temps' : 'nombre de plots'}.`}${P.montre && enTemps ? ` Chaque plot du Contre la montre y enlève déjà ${VALEUR_PLOT} s.` : ''}${P.montre && C ? ' La carte montre les plots de départ de la chasse.' : ''}</p>
         ${tableau(['Équipe'].concat(carto ? ['Points du Cartographe'] : [], enTemps ? 'Temps' : 'Plots validés'), k => (carto ? [P.reperage.etapes.map(x => P.plots[x.trajets[k].vers].feuille).join(' · ')] : [])
           .concat(`<input class="temps" data-k="${k}" placeholder="${enTemps ? '8:45' : '7'}" autocomplete="off" aria-label="Résultat de l’équipe ${k + 1}" value="${temps[k] || ''}">`))}
         <div id="classement"></div>`;
     } else {
-      eq.forEach(k => { poser(C.departs[k], k); tracer(k, C.trajets[k]); });
-      corps = `<p>Trois plots sans pause. <strong>Le dernier est le même pour tous : le plot ${n(C.tresor)}.</strong> Les équipes y découvrent ce message : « ${Contenu.TRESOR} » Touchez une équipe pour ne voir que son trajet.</p>
-        ${tableau(['Équipe', 'Plots', 'Indices'], k => [suite(C.trajets[k]), C.trajets[k].map(consigne).join('<br>')])}`;
+      const k = C.trajets[0].length, long = k > 5;   // longue course : un seul trajet par équipe sur la carte, sauf équipe choisie
+      eq.forEach(e => { poser(C.departs[e], e); tracer(e, long && seule < 0 ? C.trajets[e].slice(0, 1) : C.trajets[e]); });
+      corps = `<p>${k} plots sans pause. <strong>Le dernier est le même pour tous : le plot ${n(C.tresor)}.</strong> Les équipes y découvrent ce message : « ${Contenu.TRESOR} » Touchez une équipe pour ne voir que son trajet.</p>
+        ${long ? tableau(['Équipe', 'Plots'], e => [suite(C.trajets[e])]) : tableau(['Équipe', 'Plots', 'Indices'], e => [suite(C.trajets[e]), C.trajets[e].map(consigne).join('<br>')])}`;
     }
 
     ecran('prof', `${barre('Partie', 'Préparation')}
@@ -343,7 +372,7 @@
   // Résultats annoncés par les équipes -> meilleur résultat à annoncer et retards au départ de la chasse.
   function classer() {
     const enTemps = !!P.reperage, lu = t => enTemps ? O.lireTemps(t) : /^\s*\d{1,2}\s*$/.test(t || '') ? +t : null;
-    const L = [0, 1, 2, 3, 4, 5].map(k => ({ k, s: lu(temps[k]) })).filter(x => x.s !== null).sort((a, b) => enTemps ? a.s - b.s : b.s - a.s);
+    const L = Array.from({ length: P.equipes }, (_, k) => ({ k, s: lu(temps[k]) })).filter(x => x.s !== null).sort((a, b) => enTemps ? a.s - b.s : b.s - a.s);
     const dire = s => enTemps ? mmss(s * 1000) : `${s} plot${s > 1 ? 's' : ''}`;
     const retard = x => Math.min(RETARD_MAX, enTemps ? x.s - L[0].s : (L[0].s - x.s) * VALEUR_PLOT);
     $('#classement').innerHTML = L.length ? `<p class="annonce-temps">${P.chasse ? 'Meilleur résultat à annoncer' : 'Meilleur résultat'} : <strong>${dire(L[0].s)}</strong></p>

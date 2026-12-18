@@ -100,6 +100,8 @@ body[data-mode=menu] .bloc{padding:20px}
 /* Équipes */
 .equipe{display:inline-grid;place-items:center;width:1.9em;height:1.9em;border-radius:50%;background:var(--c);color:var(--t);font-weight:800;vertical-align:middle}
 .equipes{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.equipes.nombreuses{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.equipes.nombreuses .carte-equipe{min-height:84px;font-size:.9rem}
 .carte-equipe{min-height:104px;border:3px solid #fff;border-radius:24px;background:var(--c);color:var(--t);font-weight:700;box-shadow:0 5px 0 rgba(7,63,76,.45)}
 .carte-equipe:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(7,63,76,.45)}
 .carte-equipe b{display:block;font:400 2.6rem/1.05 var(--titre)}
@@ -285,6 +287,13 @@ tbody tr:last-child td{border-bottom:0}
 .rang .code{flex:1 1 200px;width:auto;min-width:0}
 .ligne input{width:4.2em;text-align:center;font-weight:700}
 .mode-jeu{gap:0}
+.compteur{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px}
+.compteur>span{font-weight:700}
+.pm{display:flex;align-items:center;gap:8px}
+.pm .btn{width:48px;min-width:48px;height:48px;min-height:48px;padding:0;border-radius:50%;font-size:1.6rem;line-height:1}
+.pm .btn:disabled{opacity:.35;box-shadow:none}
+.pm output{min-width:3.4em;text-align:center;font:400 1.6rem/1 var(--titre)}
+details.bloc h3{margin:16px 0 4px;font-size:1.05rem}
 .mode-jeu .details{display:grid;gap:12px;border-top:1px solid var(--trait);margin-top:14px;padding-top:14px}
 .inter{display:grid;grid-template-columns:52px 1fr;gap:12px;align-items:center;min-height:44px;cursor:pointer}
 .inter small{display:block;color:var(--doux);font-size:.9rem;line-height:1.35}
@@ -328,5 +337,6 @@ details ol{padding-left:1.4em;margin:8px 0;display:grid;gap:6px}
   .echelle path{fill:none;stroke:#000;stroke-width:.5}
   .echelle text{font-size:2.8px}
   .cote-g th,.cote-g td{border:1px solid #000!important;text-align:center;padding:1mm;font-size:10pt;color:#000}
+  .cote-g table{table-layout:fixed;width:100%}
   .cote-g td{height:10mm}
 }
