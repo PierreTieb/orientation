@@ -9,13 +9,22 @@
   const empreinte = t => [...t.trim().toLowerCase()].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
   const motDePasse = t => empreinte(t) === EMPREINTE;
   const nb = x => String(x).replace('.', ',');
-  const barre = (t, r) => `<header class="barre"><button class="lien" data-a="retour">${r || 'Retour'}</button><h1>${t}</h1></header>`;
+  // Partie en cours sur ce téléphone (gardée tant qu'une autre n'est pas calculée).
+  const enCours = () => { const g = lire('prof'); return g && Parcours.partie(g.code) ? g : null; };
+  const barre = (t, r) => `<header class="barre"><button class="lien" data-a="retour">${r || 'Retour'}</button><h1>${t}</h1>${enCours() ? `<button class="qr-coin" data-a="qrPartie" aria-label="QR code de la partie"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM5 5v3h3V5zM14 3h7v7h-7zM16 5v3h3V5zM3 14h7v7H3zM5 16v3h3v-3zM14 14h3v3h-3zM18 18h3v3h-3zM14 19h2v2h-2zM19 14h2v2h-2z"/></svg></button>` : ''}</header>`;
+  // Petit bouton en haut à droite : le QR code de la partie, pour reconnecter vite un téléphone d'élève.
+  function qrPartie() {
+    const g = enCours();
+    if (g) O.fenetre('Code de la partie', `<div class="qr-fenetre">${QR.svg('PARTIE-' + g.code)}<p><strong>${Parcours.lisible(g.code)}</strong></p></div>`, ['Fermer']);
+  }
+  // Écran du mode prof : le bouton du QR code marche partout.
+  const ecranProf = (html, actions) => ecran('prof', html, { qrPartie, ...actions });
 
   function ouvrir() {
     let ok = false;
     try { ok = sessionStorage.getItem('orientation-prof') === '1'; } catch (e) { /* rien */ }
     if (ok) return reglages();
-    ecran('prof', `${barre('Mode prof')}
+    ecranProf(`${barre('Mode prof')}
       <form class="bloc" data-f="ok"><label for="mdp">Mot de passe</label><input id="mdp" type="password" autocomplete="off" required>
       <p class="erreur" role="alert"></p><button class="btn grand">Entrer</button></form>`, {
       retour: () => Accueil(),
@@ -84,8 +93,8 @@
     R = { ...DEFAUT, ...lire(CLE) };
     const garde = lire('prof'), n = Parcours.LETTRES;
     const mode = (k, details) => `<section class="bloc mode-jeu">${coche(k, ...Contenu.MODES[k], 'titre-mode')}${details ? `<div class="details" data-de="${k}">${details}</div>` : ''}</section>`;
-    ecran('prof', `${barre('Réglages', 'Accueil')}
-      ${garde && Parcours.partie(garde.code) ? `<button class="btn doux" data-a="reprendre">Reprendre la partie ${Parcours.lisible(garde.code)}</button>` : ''}
+    ecranProf(`${barre('Réglages', 'Accueil')}
+      ${enCours() ? `<button class="btn reprendre" data-a="reprendre">Revenir à la partie en cours <span>${Parcours.lisible(garde.code)}</span></button>` : ''}
       <form class="bloc" data-f="rejoindre"><label for="rc"><strong>Suivre une partie déjà lancée</strong> sur un autre téléphone</label>
         <div class="rang"><input id="rc" class="code long" maxlength="${n + 3}" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="code à ${n} lettres" required><button class="btn">Suivre</button><button type="button" class="btn doux" data-a="qr">Scanner</button></div>
         <p class="erreur" role="alert"></p></form>
@@ -103,11 +112,8 @@
         <p class="erreur" role="alert" id="err-terrain"></p><div id="plan"></div><p id="dispo"></p>
         <label class="ligne">Longueur d’un pas <select data-k="pas">${Parcours.PAS_CM.map(c => `<option value="${c}" ${c === R.pas ? 'selected' : ''}>${c} cm</option>`).join('')}</select></label>
         <button type="button" class="btn doux" data-a="habituel" id="habituel">Remettre le terrain habituel</button></details>
-      <details class="bloc"><summary>Rôles et aides du téléphone</summary>
-        <h3>Rôles</h3>
-        <label class="inter"><input type="checkbox" checked disabled><i aria-hidden="true"></i><span><strong>Info</strong><small>Toujours présent : il a le téléphone</small></span></label>
-        ${coche('boussole', 'Boussole') + coche('distance', 'Distance') + coche('cartographe', 'Cartographe', 'Repérage seulement') + coche('eclaireur', 'Éclaireur', 'Contre la montre et Chasse au trésor')}
-        <p class="petit">Sans Boussole ou sans Distance, un autre joueur s’en charge en plus.</p>
+      <details class="bloc"><summary>Cartographe et aides du téléphone</summary>
+        ${coche('cartographe', 'Cartographe', 'Repérage : feuille à remplir, vérifiée par un terminal à la fin')}
         <h3>Aides sur le téléphone Info</h3>
         ${coche('telBoussole', 'Boussole du téléphone') + coche('telPas', 'Compteur de pas')}</details>
       <p class="erreur" role="alert" id="err-suite"></p>
@@ -213,7 +219,9 @@
   // ---------- Page 2 : pose des plots, impressions, lancement ----------
   function preparer() {
     const X = Plots.terrain(R.L, R.l, R.n);
-    ecran('prof', `${barre('Préparer la course', 'Réglages')}
+    const garde = enCours();
+    ecranProf(`${barre('Préparer la course', 'Réglages')}
+      ${garde ? `<button class="btn reprendre" data-a="reprendre">Revenir à la partie en cours <span>${Parcours.lisible(garde.code)}</span></button>` : ''}
       <section class="bloc"><h2>1. Poser les ${R.n} plots</h2>
         <p>Mesurez depuis le coin A. Dans les deux sens, les distances sont écrites au bord du plan.</p>
         ${carte(X, { cap: R.cap, cotes: true })}
@@ -224,8 +232,9 @@
         <p>Une par équipe, à 100 % (sans « ajuster à la page »). À refaire si vous changez le terrain.</p>
         <button class="btn doux" data-a="feuille">Imprimer la feuille</button></section>` : ''}
       <section class="bloc"><h2>${R.reperage && R.cartographe ? 3 : 2}. Lancer</h2><p>${Parcours.modesDe(R).map(m => Contenu.MODES[m][0]).join(', puis ')}</p><button class="btn grand" data-a="lancer">Calculer une partie</button><p class="erreur" id="err-lancer" role="alert"></p></section>`, {
-      retour: reglages, pdf, plan: () => imprimer('plan'), feuille: () => imprimer('feuille'),
-      lancer: () => {
+      retour: reglages, pdf, reprendre: () => lancer(garde.code, garde), plan: () => imprimer('plan'), feuille: () => imprimer('feuille'),
+      lancer: async () => {
+        if (garde && !await O.fenetre('Calculer une nouvelle partie ?', `<p>Elle remplacera la partie ${Parcours.lisible(garde.code)} sur ce téléphone. Les élèves déjà lancés peuvent la finir.</p>`, ['Annuler', 'Calculer'])) return;
         $('#err-lancer').textContent = 'Calcul des parcours…';
         setTimeout(() => {
           const code = Parcours.nouveauCode(R, P && P.code);
@@ -347,7 +356,7 @@
         ${long ? tableau(['Équipe', 'Plots'], e => [suite(C.trajets[e])]) : tableau(['Équipe', 'Plots', 'Indices'], e => [suite(C.trajets[e]), C.trajets[e].map(consigne).join('<br>')])}`;
     }
 
-    ecran('prof', `${barre('Partie', 'Préparation')}
+    ecranProf(`${barre('Partie', 'Réglages')}
       <div class="code-partie"><span>Code de la partie</span><strong>${Parcours.lisible(P.code)}</strong>${v.t === 'depart' ? QR.svg('PARTIE-' + P.code) : ''}</div>
       <nav class="vues" aria-label="Moments de la partie">${V.map((x, k) => `<button data-a="vue" data-v="${k}" aria-current="${k === vue}">${x.nom}</button>`).join('')}</nav>
       ${symb !== null ? `<div class="annonce">${Symboles.svg(symb)}<div><span>Symbole à annoncer</span><strong>${Symboles.noms[symb]}</strong></div></div>` : ''}
@@ -356,7 +365,7 @@
       <p class="petit centre">Corriger un malus : sur le téléphone de l’équipe, appui long sur le numéro en haut à droite.</p>
       <div class="rang pied-prof">${vue ? `<button class="btn doux" data-a="vue" data-v="${vue - 1}">Précédent</button>` : ''}${vue < V.length - 1 ? `<button class="btn" data-a="vue" data-v="${vue + 1}">Suite : ${V[vue + 1].nom}</button>` : ''}</div>
       <details class="bloc"><summary>Les symboles de toute la partie</summary><ol class="suite-symb">${V.map(x => [x.nom, x.e ? x.e.symbole : P[x.t] && P[x.t].symbole]).filter(x => x[1] !== undefined).map(([nom, s]) => `<li>${Symboles.svg(s)} ${nom} : <strong>${Symboles.noms[s]}</strong></li>`).join('')}</ol></details>`, {
-      retour: () => { clearInterval(tic); preparer(); },
+      retour: () => { clearInterval(tic); reglages(); },   // la partie reste gardée : « Revenir à la partie en cours »
       vue: x => { vue = +x; seule = -1; suivi(); },
       filtre: x => { const y = window.scrollY; seule = seule === +x ? -1 : +x; suivi(); window.scrollTo(0, y); },
       chrono: () => { chrono = Date.now(); const y = window.scrollY; suivi(); window.scrollTo(0, y); }

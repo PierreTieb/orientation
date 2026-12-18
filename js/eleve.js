@@ -1,5 +1,5 @@
 /* Mode élève : choix du téléphone (Info, Distance, Boussole), puis pour Info :
-   - Repérage : départ -> (rôles -> symbole -> indice -> plot trouvé -> énigme ou duel) à chaque étape -> terminal ;
+   - Repérage : départ -> (prêt -> symbole -> indice -> plot trouvé -> énigme ou duel) à chaque étape -> terminal ;
    - Contre la montre : avant -> symbole -> indice, indice, indice... jusqu'à la fin du temps ;
    - Chasse au trésor : avant -> symbole -> (décompte) -> un indice par plot -> trésor.
    Entre les premiers modes et la chasse, un bilan fixe le décompte de départ de chaque équipe. */
@@ -7,7 +7,7 @@
   const { $, $$, ecran, page, fenetre, mmss, lire, ecrire } = O;
   const PEN_PLOT = 30, MALUS_DUEL = 15, BONUS_ENIGME = 5, PEN_POINT = 10, RETARD_MAX = 90;
   const PEN_BLOC = 10, VALEUR_PLOT = 10;              // Contre la montre et chasse : attente sur place après une erreur ; secondes gagnées par plot
-  const FORMAT = 5;                                   // à augmenter si le contenu de st change
+  const FORMAT = 6;                                   // à augmenter si le contenu de st change
   let st = null, P = null, tic = null;
 
   const cle = () => `partie-${st.code}-${st.equipe}`;
@@ -96,22 +96,12 @@
       ecrire('courante', null); clearInterval(tic); Accueil();
     }
   }
-  function roles() {
-    const L = ['info', 'boussole', 'distance', enRep() ? 'cartographe' : 'eclaireur'].filter(k => k === 'info' || option(k));
-    const taches = {};
-    for (const k of L) taches[k] = [Contenu.ROLES[k][1]];
-    // Rôle décoché : sa tâche passe à l'autre, ou à Info.
-    for (const [k, autre] of [['boussole', 'distance'], ['distance', 'boussole']]) if (!taches[k]) (taches[autre] || taches.info).push(Contenu.EN_PLUS[k]);
-    const phrase = t => t.length > 1 ? t.slice(0, -1).join(', ') + ' et ' + t[t.length - 1] : t[0];
-    const nb = P.reperage ? P.reperage.etapes.length : 0, tour = enRep() ? st.etape - 1 : enMontre() ? nb : nb + 1;  // les rôles tournent
-    return `<ul class="roles">${L.map((k, i) => `<li><b>Joueur ${(i + tour) % L.length + 1}</b><span><strong>${Contenu.ROLES[k][0]}</strong> ${phrase(taches[k])}</span></li>`).join('')}</ul>`;
-  }
   function chaque(f) { clearInterval(tic); tic = setInterval(f, 250); f(); }
   // Écran uni de la course : toucher l'écran passe à la suite.
   const uni = (titre, corps, suite, plus = {}) => page('eleve', { haut: bandeau(titre), corps, ...plus }, suite, { quitter, ...plus.actions });
   const titreEtape = () => enRep() ? 'Étape ' + st.etape : Contenu.MODES[st.mode][0];
 
-  const PHASES = { depart, roles: ecranRoles, symbole, indice, trouve, enigme, duel, terminal, bilan, avant, attente, finMontre, fin };
+  const PHASES = { depart, pret, symbole, indice, trouve, enigme, duel, terminal, bilan, avant, attente, finMontre, fin };
   // Une couleur unie par moment (voir body[data-ton] dans le style).
   const TONS = { depart: 'lagon', trouve: 'soleil', enigme: 'soleil', duel: 'corail', bilan: 'lagon', avant: 'soleil', attente: 'mer', finMontre: 'lagon', fin: 'lagon' };
   function montrer() {
@@ -127,7 +117,7 @@
   // ---------- Début d'une étape ----------
   function depart() {
     const p = P.plots[P[st.mode].departs[st.equipe]];
-    uni('Départ', `<p>Allez au plot</p><p class="numero">${p.n}</p>${enRep() && option('cartographe') ? `<p>C’est le point <strong>${p.feuille}</strong> sur la feuille du Cartographe.</p>` : ''}`, () => aller(enRep() ? 'roles' : 'avant'), {
+    uni('Départ', `<p>Allez au plot</p><p class="numero">${p.n}</p>${enRep() && option('cartographe') ? `<p>C’est le point <strong>${p.feuille}</strong> sur la feuille du Cartographe.</p>` : ''}`, () => aller(enRep() ? 'pret' : 'avant'), {
       pied: '<button class="btn doux" data-a="essai">Tester la caméra sur ce plot</button>',
       actions: { essai: async () => {
         const i = await O.scanner('Scannez votre plot de départ', P.plots.length);
@@ -136,8 +126,12 @@
       } }
     });
   }
-  function ecranRoles() {
-    uni(titreEtape(), `<h2>${st.etape > 1 ? 'Échangez vos rôles' : 'Vos rôles'}</h2>${roles()}`, () => aller('symbole'), { invite: 'Touchez l’écran quand tout le monde est prêt' });
+  // Avant le symbole : où être, et se tenir prêt.
+  const ou = p => `<p>Soyez au plot</p><p class="numero">${p.n}</p>`;
+  function pret() {
+    const p = P.plots[E().trajets[st.equipe].de];
+    uni(titreEtape(), `<h2 class="gros">Préparez-vous</h2>${ou(p)}${option('cartographe') ? `<p class="petit">Point ${p.feuille} sur la feuille du Cartographe.</p>` : ''}<p>Attendez que le professeur annonce le symbole.</p>`,
+      () => aller('symbole'), { invite: 'Touchez l’écran quand le symbole est annoncé' });
   }
   function symbole() {
     const avantDepart = enRep() || st.t0 ? '' : st.retard ? `Votre décompte de <strong>${mmss(st.retard * 1000)}</strong> part quand vous validez.` : 'Vous partez dès que vous validez.';
@@ -250,7 +244,7 @@
     st.resultat = null; st.duel = null;           // un duel neuf à l'étape de duel suivante
     if (st.etape === P.reperage.etapes.length) return option('cartographe') ? aller('terminal') : finDuMode();
     st.etape++; st.t0 = 0; st.choix = -1;
-    aller('roles');
+    aller('pret');
   }
   function trouve() {
     const s = st.etape - 1, pen = st.pen[s], temps = `<p class="chrono">${mmss(st.temps[s] * 1000)}${pen ? ` <small>+${pen} s</small>` : ''}</p>`;
@@ -389,8 +383,8 @@
   // Avant l'annonce du symbole. Le départ (ou le décompte) se fait à la validation du symbole.
   function avant() {
     const r = st.retard;
-    ecran('eleve', `${bandeau(titreEtape())}<div class="plein"><h2>${enMontre() ? `Le plus de plots possible en ${P.montre.duree} min` : `${nbChasse()} plots à la suite, puis le trésor`}</h2>${roles()}
-      ${enChasse() && P.modes.length > 1 ? `<p>${r ? `Décompte avant votre départ : <strong>${mmss(r * 1000)}</strong>` : '<strong>Vous êtes en tête : départ immédiat !</strong>'}</p>` : ''}<p>Attendez que le professeur annonce le symbole.</p></div>
+    ecran('eleve', `${bandeau(titreEtape())}<div class="plein"><h2>${enMontre() ? `Le plus de plots possible en ${P.montre.duree} min` : `${nbChasse()} plots à la suite, puis le trésor`}</h2>${ou(P.plots[P[st.mode].departs[st.equipe]])}
+      ${enChasse() && P.modes.length > 1 ? `<p>${r ? `Décompte avant votre départ : <strong>${mmss(r * 1000)}</strong>` : '<strong>Vous êtes en tête : départ immédiat !</strong>'}</p>` : ''}<p>Préparez-vous et attendez que le professeur annonce le symbole.</p></div>
       <button class="btn grand" data-a="go">Choisir le symbole</button>`, { quitter, go: () => aller('symbole') });
   }
   // Décompte : rien d'autre n'est accessible avant la fin.
@@ -425,7 +419,44 @@
         <p>Malus du jeu : ${somme(st.pen)} s<br>Bonus : ${somme(st.bonus)} s<br>Corrections du professeur : <strong>${signe(st.prof)}</strong></p>
         ${enCourse() ? `<p>Équipe bloquée pendant <strong>${mmss(Math.max(0, st.bloc - Date.now()))}</strong></p><p class="petit">Course en cours : un malus bloque l’équipe sur place pendant cette durée.</p>` : st.phase === 'attente' || avantDepart() ? '<p class="petit">Le décompte de départ change d’autant.</p>' : ''}
         <div class="malus">${[5, 15, 30, -5, -15, -30].map(s => `<button class="btn ${s < 0 ? 'doux' : ''}" data-a="plus" data-v="${s}">${signe(s)}</button>`).join('')}</div>
-        <button class="btn doux" data-a="non">Fermer</button>`, { plus: v => { corriger(+v); reglage(); } });
+        <button class="btn doux" data-a="placer">Replacer l’équipe dans la partie</button>
+        <button class="btn doux" data-a="non">Fermer</button>`, { plus: v => { corriger(+v); reglage(); }, placer: () => placer(st.mode) });
+    }
+    // Téléphone qui a perdu l'avancement : on remet l'équipe à une étape, à un plot de la chasse, ou dans le Contre la montre en cours.
+    function placer(m) {
+      const nb = { reperage: P.reperage && P.reperage.etapes.length, chasse: P.chasse && nbChasse(), montre: P.montre && P.montre.duree };
+      const v = {
+        etape: enRep() ? st.etape : 1,
+        plot: enChasse() && st.t0 ? st.jambe + 1 : 0,
+        plots: enMontre() ? st.plots : 0,
+        min: enMontre() && st.t0 ? Math.max(1, Math.min(nb.montre, Math.ceil((finDuTemps() - Date.now()) / 60000))) : nb.montre
+      };
+      const B = { etape: [1, nb.reperage], plot: [0, nb.chasse], plots: [0, 59], min: [1, nb.montre] };
+      const pm = (k, titre, val) => `<div class="compteur"><span>${titre}</span><div class="pm"><button type="button" class="btn doux" data-a="moins" data-v="${k}" ${v[k] <= B[k][0] ? 'disabled' : ''} aria-label="${titre} : un de moins">−</button><output>${val}</output><button type="button" class="btn doux" data-a="plus" data-v="${k}" ${v[k] >= B[k][1] ? 'disabled' : ''} aria-label="${titre} : un de plus">+</button></div></div>`;
+      function dessin() {
+        const champs = m === 'reperage' ? pm('etape', 'Étape', v.etape)
+          : m === 'chasse' ? pm('plot', 'Plot à chercher', v.plot ? `${v.plot} sur ${nb.chasse}` : 'départ')
+          : pm('plots', 'Plots déjà validés', v.plots) + pm('min', 'Temps restant', v.min + ' min');
+        dessiner(`<h2>Replacer l’équipe ${st.equipe + 1}</h2>
+          <div class="rang onglets">${P.modes.map(x => `<button class="btn ${x === m ? '' : 'doux'}" data-a="mode" data-v="${x}">${{ reperage: 'Repérage', montre: 'Montre', chasse: 'Chasse' }[x]}</button>`).join('')}</div>
+          ${champs}
+          <p class="petit">${m === 'chasse' && v.plot ? 'Le chrono de la chasse repart de zéro. ' : ''}Les temps perdus ne reviennent pas : corrigez avec les malus si besoin.</p>
+          <div class="rang"><button class="btn" data-a="ici">Placer ici</button><button class="btn doux" data-a="retour">Retour</button></div>`, {
+          mode: x => { m = x; dessin(); },
+          moins: k => { v[k] = Math.max(B[k][0], v[k] - 1); dessin(); },
+          plus: k => { v[k] = Math.min(B[k][1], v[k] + 1); dessin(); },
+          retour: reglage,
+          ici: () => {
+            Object.assign(st, { mode: m, t0: 0, jambe: 0, choix: -1, vus: [], bloc: 0, aide: '', bravo: '', abandon: false, resultat: null, duel: null });
+            if (m === 'reperage') Object.assign(st, { etape: v.etape, phase: 'pret' });
+            else if (m === 'montre') Object.assign(st, { plots: v.plots, jambe: v.plots, choix: P.montre.symbole, t0: Date.now() - (nb.montre - v.min) * 60000, phase: 'indice' });
+            else if (v.plot) Object.assign(st, { jambe: v.plot - 1, choix: P.chasse.symbole, t0: Date.now(), retard: 0, phase: 'indice' });
+            else st.phase = 'avant';
+            garder(); fermer();
+          }
+        });
+      }
+      dessin();
     }
     function corriger(s) {
       if (enCourse()) st.bloc = Math.max(Date.now(), st.bloc) + s * 1000;

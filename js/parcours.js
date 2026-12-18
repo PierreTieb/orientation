@@ -27,7 +27,7 @@
   // Réglages oui/non, avec leur valeur de départ. L'ordre entre dans le code.
   const OPTIONS = {
     reperage: 1, montre: 0, chasse: 1,                 // modes de jeu, toujours joués dans cet ordre
-    boussole: 1, distance: 1, cartographe: 1, eclaireur: 1,   // rôles (Info est obligatoire)
+    cartographe: 1,                                    // feuille du Cartographe et terminal (Repérage)
     enigmes: 1,                                        // énigmes pendant les pauses du Repérage
     points: 1, angles: 0,                              // indices du Contre la montre
     telBoussole: 1, telPas: 1                          // aides sur le téléphone Info

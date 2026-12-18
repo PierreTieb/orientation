@@ -39,16 +39,16 @@
     el.addEventListener('contextmenu', e => e.preventDefault());
   }
 
-  // Fenêtre par-dessus l'écran ; renvoie la valeur du bouton choisi.
+  // Fenêtre par-dessus l'écran ; renvoie le rang du bouton choisi. Le premier (annuler) est coloré et placé à droite.
   function fenetre(titre, texte, boutons, classe) {
     return new Promise(ok => {
       const d = document.createElement('div');
       d.className = 'voile';
       d.innerHTML = typo(`<div class="fenetre ${classe || ''}" role="alertdialog" aria-modal="true" aria-label="${titre}"><h2>${titre}</h2><div>${texte}</div>
-        <div class="rang">${boutons.map((b, k) => `<button class="btn ${k ? 'doux' : ''}" data-k="${k}">${b}</button>`).join('')}</div></div>`);
+        <div class="rang">${boutons.map((b, k) => `<button class="btn ${k ? 'doux' : ''}" data-k="${k}">${b}</button>`).reverse().join('')}</div></div>`);
       document.body.append(d);
       $$('button', d).forEach(b => b.onclick = () => { d.remove(); ok(+b.dataset.k); });
-      $('button', d).focus();
+      $('button[data-k="0"]', d).focus();
     });
   }
 

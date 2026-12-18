@@ -1,4 +1,4 @@
-/* Textes du jeu à faire évoluer librement : rôles, énigmes d'attente, questions des duels, cachette du trésor.
+/* Textes du jeu à faire évoluer librement : modes, énigmes d'attente, questions des duels, cachette du trésor.
    Ajouter ou retirer une ligne change le tirage : tous les téléphones doivent avoir la même version. */
 window.Contenu = {
   // Message affiché après le tout dernier plot de la finale.
@@ -19,16 +19,6 @@ window.Contenu = {
     { nom: 'Citron', c: '#B5CC2E', t: '#26300a' }
   ],
 
-  // Rôles : [nom, ce qu'il fait]. Info est obligatoire, les autres se cochent dans les paramètres.
-  ROLES: {
-    info: ['Info', 'lit les indices sur ce téléphone'],
-    boussole: ['Boussole', 'donne la direction'],
-    distance: ['Distance', 'compte les pas, en marchant'],
-    cartographe: ['Cartographe', 'trace le trajet sur la feuille'],
-    eclaireur: ['Éclaireur', 'part devant, guidé par la boussole']
-  },
-  // Si un de ces rôles est décoché, un autre joueur s'en charge en plus.
-  EN_PLUS: { boussole: 'tient la boussole', distance: 'compte les pas' },
   MODES: {
     reperage: ['Repérage', 'Des étapes de plus en plus difficiles, avec des pauses'],
     montre: ['Contre la montre', 'Le plus de plots possible dans le temps imparti, sans pause'],
